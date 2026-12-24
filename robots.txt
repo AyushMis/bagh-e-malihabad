@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ayushmis.github.io/bagh-e-malihabad/sitemap.xml

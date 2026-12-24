@@ -1,0 +1,50 @@
+{
+  "_readme": [
+    "Traceability data for baghemalihabad.in/trace/?b=<ID>. Edit this file (GitHub web editor is fine) on each packing day.",
+    "One entry per batch (one picking day, one block of trees) or per Adopt-a-Tree tree. Write the ID on the box label (Batch / Order ID field).",
+    "Fields: id (required, letters/digits/dashes), type ('batch' or 'tree'), variety, harvestDate and packDate (YYYY-MM-DD), trees (tree tag numbers or block name), block, ripening, sprayLog (true ONLY if a written spray log exists for these trees), notes, example.",
+    "Entries with \"example\": true are TEMPLATES: the page shows them with a 'sample' banner. Delete them before the season starts.",
+    "Only write what is true for every box in that batch. See context/03-brand-sales-digital/claims-register.md."
+  ],
+  "batches": [
+    {
+      "id": "D27-0601-A",
+      "example": true,
+      "type": "batch",
+      "variety": "Malihabadi Dasheri",
+      "harvestDate": "2027-06-01",
+      "packDate": "2027-06-02",
+      "block": "Block A (sample)",
+      "trees": "Sample: trees in block A",
+      "ripening": "Picked mature-green, ripened at room temperature in straw. No calcium carbide or any ripening agent.",
+      "sprayLog": false,
+      "notes": "Sample entry. Replace with the real picking day."
+    },
+    {
+      "id": "D27-0602-A",
+      "example": true,
+      "type": "batch",
+      "variety": "Malihabadi Dasheri",
+      "harvestDate": "2027-06-02",
+      "packDate": "2027-06-02",
+      "block": "Block A (sample)",
+      "trees": "Sample: trees in block A",
+      "ripening": "Picked mature-green, ripened at room temperature in straw. No calcium carbide or any ripening agent.",
+      "sprayLog": false,
+      "notes": "Sample entry: this is the batch printed on the example label on our website. Replace with a real picking day."
+    },
+    {
+      "id": "T-07",
+      "example": true,
+      "type": "tree",
+      "variety": "Malihabadi Dasheri",
+      "harvestDate": "2027-06-08",
+      "packDate": "2027-06-08",
+      "block": "Adopt-a-Tree row (sample)",
+      "trees": "Tree tag 07 (sample)",
+      "ripening": "Picked mature-green, ripened at room temperature in straw. No calcium carbide or any ripening agent.",
+      "sprayLog": false,
+      "notes": "Sample adopted-tree entry. Adopter names are never published here."
+    }
+  ]
+}

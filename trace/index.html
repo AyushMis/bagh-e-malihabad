@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trace your box | Bagh-e-Malihabad</title>
+  <meta name="description" content="Look up the variety, harvest date and trees behind your Bagh-e-Malihabad box.">
+  <meta property="og:title" content="Trace your box | Bagh-e-Malihabad">
+  <meta property="og:description" content="Look up the harvest batch printed on your Bagh-e-Malihabad box.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ayushmis.github.io/bagh-e-malihabad/trace/">
+  <meta property="og:image" content="https://ayushmis.github.io/bagh-e-malihabad/assets/brand/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#FFB21A">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin data-latin-font data-subset="../assets/fonts/subset.json">
+  <link rel="preload" href="../assets/fonts/anek-devanagari.woff2" as="font" type="font/woff2" crossorigin data-hindi-font>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .tr { max-width: 640px; margin: 0 auto; padding: 2.2rem 1.25rem 3rem; }
+    .tr-head { display: flex; align-items: center; gap: .8rem; text-decoration: none; color: var(--green-800); }
+    .tr-head svg { width: 38px; height: 48px; view-transition-name: brand-mark; }
+    .tr-head b { font: 600 1.25rem/1.1 var(--f-display); display: block; }
+    .tr-head span { font: 400 .9rem/1.2 var(--f-hindi); color: var(--ink-2); }
+    .tr h1 { font: 600 clamp(1.9rem, 6vw, 2.6rem)/1.1 var(--f-display); color: var(--green-900); margin: 1.8rem 0 .6rem; }
+    .tr-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.4rem 1.4rem 1.2rem; margin: 1.4rem 0; }
+    .tr-id { font: 600 .8rem/1 var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--saffron); }
+    .tr-var { font: 600 1.6rem/1.15 var(--f-display); color: var(--green-800); margin: .35rem 0 1rem; }
+    .tr-dl { display: grid; gap: 0; margin: 0; }
+    .tr-dl div { display: grid; grid-template-columns: 9.5rem 1fr; gap: .8rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+    .tr-dl dt { color: var(--ink-2); font-size: .92rem; }
+    .tr-dl dd { margin: 0; font-weight: 500; }
+    .tr-sample { background: var(--mango-soft); border: 1px dashed var(--saffron); color: #7A2A14; border-radius: 10px; padding: .6rem .9rem; font-size: .92rem; margin-bottom: 1rem; }
+    .tr-form { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+    .tr-form input { flex: 1 1 12rem; font: inherit; padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; text-transform: uppercase; }
+    .tr-story { border-left: 3px solid var(--gold); padding-left: 1rem; color: var(--ink-2); }
+    .tr-story p { margin: .6rem 0; }
+    .tr .hi { font-family: var(--f-hindi); color: var(--green-800); font-size: 1.15rem; }
+    @media (max-width: 480px) { .tr-dl div { grid-template-columns: 1fr; gap: .1rem; } }
+    /* The certificate: the same white label as on our carton, on a kraft strip, filled in with this batch */
+    .tr-cert { background: #C8925A; border-radius: 14px; padding: 1.4rem 1.2rem; margin: 1.4rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: center; }
+    .tr-cert-mark { width: 54px; height: 68px; }
+    .tr-cert-mark p { margin: 0; }
+    .tr-label { background: #fff; color: #111410; border-radius: 4px; padding: .9rem 1rem .8rem; transform: rotate(-1.2deg); max-width: 300px; justify-self: end; width: 100%; }
+    .tl-v { font: 800 .82rem/1.2 var(--f-display); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .45rem; padding-bottom: .4rem; border-bottom: 1.5px solid #111410; }
+    .tr-label dl { margin: 0; display: grid; gap: .2rem; }
+    .tr-label dl div { display: flex; align-items: baseline; gap: .5rem; }
+    .tr-label dt { font: 600 .68rem/1 var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: #3A3F37; min-width: 5.8rem; }
+    .tr-label dd { margin: 0; font: 800 1rem/1.2 var(--f-display); font-variant-numeric: tabular-nums; }
+    .tl-f { margin: .5rem 0 0; font: 600 .66rem/1 var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: #3A3F37; }
+    .tr-cert + .tr-card { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+<main class="tr">
+  <a class="tr-head" href="../" aria-label="Bagh-e-Malihabad home">
+    <svg viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M60 22C80 21 92 42 92 70C92 100 84 126 68 140C63 145 55 147 50 143C47 140 48 135 45 132C34 119 29 98 30 74C31 44 42 23 60 22Z" fill="#FFB21A"/><path d="M60 22C80 21 92 42 92 70C92 100 84 126 68 140C76 118 80 96 79 72C78 46 71 28 60 22Z" fill="#F29400"/><path d="M60 23C59 16 60 11 64 6" stroke="#5B3A21" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M61 22C66 9 81 2 101 4C95 18 80 26 61 22Z" fill="#0B6E3F"/></svg>
+    <div><b>Bagh-e-Malihabad</b><span lang="hi">बाग़-ए-मलीहाबाद</span></div>
+  </a>
+
+  <h1 id="trTitle">Trace your box</h1>
+  <p id="trIntro">Type the batch ID from your box label (for example <b>D27-0602-A</b>) or your Adopt-a-Tree tag number to see where your mangoes came from.</p>
+
+  <form class="tr-form" id="trForm" autocomplete="off">
+    <label class="sr-only" for="trInput">Batch or tree ID</label>
+    <input id="trInput" name="b" maxlength="32" placeholder="Batch / tree ID" required>
+    <button class="btn btn-gold" type="submit">Look up</button>
+  </form>
+
+  <div id="trResult" aria-live="polite"></div>
+
+  <section class="tr-story" aria-label="Our story">
+    <p class="eyebrow">Who grew this</p>
+    <p>These trees belong to our family's orchard in Malihabad, the Dasheri belt north-west of Lucknow. The orchards were built by our late father. He grew up in a very poor family, studied under street lights, cleared a government exam and, little by little, bought land and grew it into the orchards. Today we, his sons, look after his trees and send their fruit straight to your home.</p>
+    <p class="hi" lang="hi">मेहनत से सींचा बाग़, अब सीधे आपके घर।</p>
+    <p><a href="../#story">Read our story →</a> · <a href="../#order">Order a box →</a></p>
+  </section>
+</main>
+
+<script src="../config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var cfg = window.SITE_CONFIG || {};
+  var fmtDate = function (iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return "";
+    var d = new Date(iso + "T00:00:00");
+    return isNaN(d) ? "" : d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  };
+  var params = new URLSearchParams(location.search);
+  var id = (params.get("b") || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  var out = $("#trResult");
+
+  $("#trForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("#trInput").value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    if (v) location.search = "?b=" + encodeURIComponent(v);
+  });
+
+  if (cfg.brand && typeof cfg.brand.patriarchName === "string" && cfg.brand.patriarchName.trim() && !/^\[.*\]$/.test(cfg.brand.patriarchName.trim())) {
+    var p = document.querySelector(".tr-story p:nth-of-type(2)");
+    if (p) p.innerHTML = p.innerHTML.replace("our late father", "our late father, " + esc(cfg.brand.patriarchName));
+  }
+  if (!id) return;
+  $("#trInput").value = id;
+  out.innerHTML = '<p class="fine">Looking up ' + esc(id) + '…</p>';
+
+  fetch("batches.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (data) {
+      var list = (data && data.batches) || [];
+      var b = list.filter(function (x) { return String(x.id || "").toUpperCase() === id; })[0];
+      if (!b) {
+        out.innerHTML = '<div class="tr-card"><p><b>We couldn\'t find "' + esc(id) + '".</b></p><p class="fine">Check the ID on your box label. New batches are added on the day they are packed, so try again in a few hours, or message us on WhatsApp with a photo of the label.</p></div>';
+        return;
+      }
+      var rows = [
+        ["Variety", b.variety],
+        [b.type === "tree" ? "Tree" : "Trees", b.trees],
+        ["Orchard block", b.block],
+        ["Harvested on", fmtDate(b.harvestDate)],
+        ["Packed on", fmtDate(b.packDate)],
+        ["Ripening", b.ripening],
+        ["Grown in", "Malihabad, Lucknow district, Uttar Pradesh, India"],
+        ["Spray record", b.sprayLog === true ? "A written spray log is kept for these trees. Ask us on WhatsApp to see it." : ""],
+        ["Notes", b.notes]
+      ].filter(function (r) { return r[1]; });
+      document.title = (b.type === "tree" ? "Tree " : "Batch ") + id + " | Bagh-e-Malihabad";
+      $("#trTitle").textContent = b.type === "tree" ? "Your tree" : "Your box";
+      $("#trIntro").textContent = b.type === "tree" ? "This is the tree behind your Adopt-a-Tree box." : "This is where the mangoes in your box came from.";
+      var dm = function (iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? m[3] + " / " + m[2] + " / " + m[1].slice(2) : ""; };
+      var cert = '<div class="tr-cert" role="group" aria-label="Box label for ' + esc(id) + '">' +
+        '<svg class="tr-cert-mark" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M60 22C80 21 92 42 92 70C92 100 84 126 68 140C63 145 55 147 50 143C47 140 48 135 45 132C34 119 29 98 30 74C31 44 42 23 60 22Z" fill="#2E2117"/></svg>' +
+        '<div class="tr-label"><p class="tl-v">' + esc(b.variety || "Malihabadi mangoes") + '</p><dl>' +
+        (b.packDate ? '<div><dt>Packed on</dt><dd>' + esc(dm(b.packDate)) + '</dd></div>' : "") +
+        '<div><dt>' + (b.type === "tree" ? "Tree tag" : "Batch") + '</dt><dd>' + esc(id) + '</dd></div></dl>' +
+        '<p class="tl-f">Packed in Malihabad' + (b.example ? " · sample" : "") + '</p></div></div>';
+      out.innerHTML = cert + '<div class="tr-card">' +
+        (b.example ? '<div class="tr-sample">Sample entry: this is template data, not a real harvest yet.</div>' : "") +
+        '<div class="tr-id">' + (b.type === "tree" ? "Tree" : "Batch") + " " + esc(id) + "</div>" +
+        '<div class="tr-var">' + esc(b.variety || "Malihabadi mangoes") + "</div>" +
+        '<dl class="tr-dl">' + rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl></div>";
+    })
+    .catch(function () {
+      out.innerHTML = '<div class="tr-card"><p><b>We couldn\'t load the batch list right now.</b></p><p class="fine">Please try again in a minute, or message us on WhatsApp with a photo of your box label.</p></div>';
+    });
+
+})();
+</script>
+</body>
+</html>

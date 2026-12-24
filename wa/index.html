@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opening WhatsApp | Bagh-e-Malihabad</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <!-- Permanent short link printed as a QR code on boxes and insert cards:
+       https://baghemalihabad.in/wa/?r=damage | ?r=care | ?r=reorder | ?r=adopt
+       It reads the WhatsApp number from config.js, so printed QR codes never need to change. -->
+  <style>body{font:16px/1.6 system-ui,sans-serif;background:#fff;color:#111410;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:1.5rem}a{color:#0B6E3F;font-weight:600}</style>
+</head>
+<body>
+  <main>
+    <p>Opening WhatsApp…</p>
+    <p id="msg">If nothing happens, <a id="go" href="../">tap here</a>.</p>
+  </main>
+  <script src="../config.js"></script>
+  <script>
+    (function () {
+      var cfg = window.SITE_CONFIG || {}, n = ((cfg.contact || {}).whatsappNumber || "").replace(/\D/g, "");
+      var r = (new URLSearchParams(location.search).get("r") || "care").toLowerCase();
+      var texts = {
+        damage: "Namaste! I'd like to report a problem with my mango box.\nOrder ref (on the label):\nWhat happened:\n(I'm attaching photos / unboxing video)",
+        care: "Namaste! I have a question about my Bagh-e-Malihabad mangoes.\nOrder ref (if any):",
+        reorder: "Namaste! I'd like to order mangoes again.\nCity:\nBox(es):",
+        adopt: "Namaste! I'd like to know about adopting a tree."
+      };
+      var go = document.getElementById("go");
+      if (!n) { document.getElementById("msg").innerHTML = 'WhatsApp isn\'t set up yet. Please visit <a href="../">our website</a>.'; return; }
+      var url = "https://wa.me/" + n + "?text=" + encodeURIComponent(texts[r] || texts.care);
+      go.href = url;
+      location.replace(url);
+    })();
+  </script>
+</body>
+</html>
