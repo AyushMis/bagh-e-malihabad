@@ -783,7 +783,11 @@
 
   /* ---------- seller disclosure (Consumer Protection (E-Commerce) Rules, 2020) ---------- */
   var SL = cfg.seller || {}, GO = SL.grievanceOfficer || {}, parts = [];
-  if (isSet(SL.legalName)) parts.push("Seller: " + SL.legalName);
+  // Brand-to-legal-name link (corporate buyers): "Bagh-e-Malihabad is a brand of <proprietor> (proprietor)", from seller.legalName
+  if (isSet(SL.legalName)) {
+    var prop = SL.legalName.match(/^(.+?)\s*\(proprietor\b/i);
+    parts.push("Seller: " + cfg.brand.name + " is a brand of " + (prop ? prop[1] + " (proprietor)" : SL.legalName));
+  }
   var packerAddr = isSet(SL.address) ? SL.address : (isSet(cfg.contact.businessAddress) ? cfg.contact.businessAddress : "");
   if (packerAddr) parts.push("Packed & marketed by Bagh-e-Malihabad, " + packerAddr);
   var care = [SL.customerCareEmail, SL.customerCarePhone].filter(isSet);
@@ -805,7 +809,8 @@
   /* ---------- structured data (JSON-LD) from config ---------- */
   (function () {
     var site = (cfg.brand.siteUrl || "").replace(/\/$/, "");
-    var org = { "@type": "Organization", "@id": site + "/#org", name: cfg.brand.name, alternateName: cfg.brand.nameHindi, url: site + "/", logo: site + "/assets/brand/icon-app-512.png",
+    var org = { "@type": "Organization", "@id": site + "/#org", name: cfg.brand.name, alternateName: cfg.brand.nameHindi, slogan: "the orchard of Malihabad",
+      description: (document.querySelector('meta[name="description"]') || {}).content || "", url: site + "/", logo: site + "/assets/brand/icon-app-512.png",
       address: { "@type": "PostalAddress", addressLocality: "Malihabad", addressRegion: "Uttar Pradesh", addressCountry: "IN" } };
     var same = [];
     if (isSet(cfg.brand.instagram)) same.push("https://instagram.com/" + cfg.brand.instagram.replace(/^@/, ""));

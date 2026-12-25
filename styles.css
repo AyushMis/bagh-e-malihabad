@@ -127,6 +127,10 @@ p { margin: 0 0 1em; }
 .brand-text { display: flex; flex-direction: column; line-height: 1; }
 .brand-name { font-family: var(--f-display); font-weight: 800; font-size: 1.24rem; letter-spacing: -.03em; }
 .brand-hindi { font-size: .86rem; color: var(--mango-ink); margin-top: 3px; }
+.brand-sub { display: flex; align-items: baseline; white-space: nowrap; }
+.brand-meaning { display: none; font-size: .8rem; color: var(--ink-2); margin-top: 3px; }
+.brand-meaning::before { content: "·"; margin: 0 .4em; }
+@media (min-width: 1180px) { .brand-meaning { display: inline; } } /* desktop only: no crowding beside the nav */
 .nav ul { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: .2rem; }
 .nav a:not(.btn) { text-decoration: none; color: var(--ink); font-weight: 600; font-size: 1rem; padding: .55rem .85rem; border-radius: 999px; transition: background .2s; }
 .nav a:not(.btn):hover { background: var(--bg-2); }
@@ -628,6 +632,8 @@ body.has-cart-bar .site-footer { padding-bottom: 7rem; }
 @media (min-width: 760px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr; } }
 .footer-brand { font-weight: 800; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.04em; color: #fff; margin-bottom: .2rem; line-height: 1; }
 .footer-hindi { color: var(--mango); font-size: 1.3rem; line-height: 1.4; }
+.site-footer .footer-hindi + .footer-meaning { color: #D5D9CF; font-size: 1rem; font-style: italic; margin-top: -.6rem; }
+.say-it { margin-top: .6rem; color: var(--ink-2); }
 .footer-h { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--mango); margin-bottom: .8rem; }
 .footer-links { list-style: none; padding: 0; margin: 0; display: grid; gap: .1rem; }
 .footer-links a { display: inline-block; padding: .35rem 0; }
