@@ -16,7 +16,6 @@
   var today = new Date();
   var niceDate = function (s) { return d(s).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
   var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var finePointer = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   var waLink = function (text) {
     var n = (cfg.contact.whatsappNumber || "").replace(/\D/g, "");
@@ -29,9 +28,8 @@
 
   /* Developer notes (.dev-note) are hidden by CSS; the inline head script adds html.dev only with previewMode + ?dev. */
 
-  /* ---------- preview banner (shown before paint by the inline script) ---------- */
-  var pb = $("#previewBanner");
-  $("#previewClose").addEventListener("click", function () { pb.hidden = true; try { sessionStorage.setItem("bm-preview-x", "1"); } catch (e) {} });
+  /* ---------- preview: one quiet line under the order heading (static in HTML; removed when previewMode is off) ---------- */
+  if (!cfg.previewMode && $("#previewLine")) $("#previewLine").remove();
 
   /* ---------- mobile nav: toggle, Esc, outside click, focus return ---------- */
   var toggle = $(".nav-toggle"), list = $("#navList");
@@ -65,10 +63,9 @@
 
   /* ---------- "this week in the bagh" (config.bagh.thisWeek) + orchard numbers ---------- */
   var BW = (cfg.bagh || {}).thisWeek;
-  if (BW && isSet(BW.text)) {
+  if (BW && isSet(BW.text) && BW.date && !BW.sample) { // only a real, dated line from the family
     $("#baghText").textContent = BW.text;
     if (BW.date) { $("#baghDate").textContent = d(BW.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); $("#baghDate").setAttribute("datetime", BW.date); }
-    $("#baghSample").hidden = !BW.sample;
     $("#baghWeek").hidden = false;
   }
   $$("[data-fact=varieties]").forEach(function (el) { el.textContent = cfg.varieties.length; });
@@ -82,47 +79,67 @@
     today < d(w.seasonStarts) ? "preorder" :
     today <= d(w.seasonEnds) ? "season" : "ended";
   var earlyBird = today >= d(w.earlyBirdAdoptOpens) && today <= d(w.earlyBirdAdoptCloses);
-  var statusText = {
-    soon: "Season " + cfg.brand.season + ": the waitlist opens " + niceDate(w.waitlistOpens) + ".",
-    waitlist: "Season " + cfg.brand.season + ": waitlist open. Pre-orders open " + niceDate(w.preorderOpens) + ". You can reserve a box now.",
-    preorder: "Pre-orders open. First dispatches expected around " + niceDate(w.seasonStarts) + " (weather permitting).",
-    season: "In season now: we are picking and dispatching.",
-    ended: "Season " + cfg.brand.season + " has ended. Join the waitlist for next summer."
-  }[phase];
-  $$("[data-season-status]").forEach(function (el) { el.textContent = statusText; });
+  /* Order phase: ONE config value (cfg.orderPhase) drives the status line, the text under Send,
+     the WhatsApp message and the confirmation steps. No dates are promised in "reserve". */
+  var OP = { reserve: 1, preorder: 1, closed: 1 }[cfg.orderPhase] ? cfg.orderPhase : "reserve";
+  var RH = cfg.replyHours || { within: 3, from: "9 am", to: "9 pm", nextDayBy: "10 am" };
+  var replyWindow = "within " + RH.within + " hours (" + RH.from + " to " + RH.to + ")";
+  var PH = {
+    reserve: {
+      status: "Reservations for Season " + cfg.brand.season + " are open. Reserve now, pay nothing yet. We'll confirm your price and dispatch week on WhatsApp before you pay.",
+      short: "Reservations for " + cfg.brand.season + " are open. Pay nothing until we confirm on WhatsApp.",
+      label: "Reserve", kind: "reservation",
+      fine: "Nothing is charged here. This sends a free reservation on WhatsApp. You pay only after we confirm the price and dispatch week.",
+      confirm: "Your reservation now, then the final price and dispatch week on WhatsApp before you pay",
+      pay: "In full, only after that confirmation. Cancel up to 7 days before dispatch for a full refund."
+    },
+    preorder: {
+      status: "Pre-order now. We confirm availability and your dispatch week on WhatsApp " + replyWindow + ". Then you pay in full.",
+      short: "Pre-orders for " + cfg.brand.season + " are open. Pay only after we confirm on WhatsApp.",
+      label: "Pre-order", kind: phase === "season" ? "order" : "pre-order",
+      fine: "Nothing is charged here. This sends your " + (phase === "season" ? "order" : "pre-order") + " on WhatsApp. You pay in full only after we confirm availability and your dispatch week.",
+      confirm: "Availability and your dispatch week, " + replyWindow,
+      pay: "In full, only after that confirmation. Cancel up to 7 days before dispatch for a full refund."
+    },
+    closed: {
+      status: "Orders for Season " + cfg.brand.season + " are closed. Join the waitlist and we'll message you when orders open.",
+      short: "Orders for " + cfg.brand.season + " are closed. Join the waitlist.",
+      label: "Waitlist", kind: "order", fine: "", confirm: "", pay: ""
+    }
+  }[OP];
+  var statusText = phase === "ended" ? "Season " + cfg.brand.season + " has ended. Join the waitlist for next summer." : PH.status;
+  // hero: one short, quiet line (build 7.1); the order section keeps the full rule
+  $$("[data-season-status]").forEach(function (el) { el.textContent = phase === "ended" ? statusText : PH.short; });
   var orderStatus = $("[data-order-status]");
-  if (orderStatus) orderStatus.textContent = statusText + " Boxes are limited by what our trees give.";
-  var orderKind = phase === "season" ? "ORDER" : phase === "ended" ? "NEXT-SEASON RESERVATION" : (phase === "preorder" ? "PRE-ORDER" : "RESERVATION (pre-order)");
+  if (orderStatus) orderStatus.textContent = statusText + (OP === "closed" ? "" : " Boxes are limited by what our trees give.");
+  $$("[data-order-label]").forEach(function (el) { el.textContent = PH.label; });
+  if (PH.fine) $("#sendFine").textContent = PH.fine;
+  if (PH.confirm) { $("#stepConfirm").textContent = PH.confirm; $("#stepPay").textContent = PH.pay; }
 
   /* ---------- variety silhouettes: flat, variety-true symbols defined once in index.html (#m-dasheri …) ---------- */
   function silhouette(v, cls) {
     var id = document.getElementById("m-" + v.id) ? v.id : "dasheri";
     return '<svg class="' + (cls || "v-sil") + '" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><use href="#m-' + id + '"/></svg>';
   }
-  var shortDate = function (dt) { return dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
-  function dots(n) { var s = ""; for (var i = 1; i <= 5; i++) s += '<i class="' + (i <= n ? "on" : "") + '"></i>'; return s; }
   var sellable = {};
   cfg.products.forEach(function (p) { if (p.variety !== "mixed") sellable[p.variety] = true; });
 
   /* ---------- varieties ---------- */
   var major = cfg.varieties.filter(function (v) { return sellable[v.id]; });
   var minor = cfg.varieties.filter(function (v) { return !sellable[v.id]; });
-  // Full-bleed colour panels, one per variety (colours in styles.css by data-variety). No tilt, no shadows.
+  // One neutral card per variety: the fruit, its window in plain words, two sentences, and a way to choose it.
   $("#varietyGrid").innerHTML = major.map(function (v, i) {
-    var pf = v.profile || {};
-    return '<article class="v-card reveal' + (v.id === "dasheri" || v.id === "chausa" ? " v-dark" : "") + '" data-variety="' + v.id + '" style="--accent:' + v.accent + ";--i:" + i + '">' +
-      '<div class="v-art">' + silhouette(v) + '<span class="ripe-pill" hidden></span></div>' +
-      '<h3>' + esc(v.name) + '</h3><span class="v-hindi" lang="hi">' + esc(v.hindi) + "</span>" +
+    return '<article class="v-card reveal" data-variety="' + v.id + '" style="--accent:' + v.accent + ";--i:" + i + '">' +
+      '<div class="v-art">' + silhouette(v) + "</div>" +
+      "<h3>" + esc(v.name) + "</h3>" +
+      '<p class="v-window">Usually ripe ' + niceDate(v.window[0]) + " to " + niceDate(v.window[1]) + "</p>" +
       '<p class="v-desc">' + esc(v.notes) + "</p>" +
-      (v.profile ? '<dl class="taste"><div><dt>Sweetness</dt><dd aria-label="' + pf.sweetness + ' of 5">' + dots(pf.sweetness) + '</dd></div><div><dt>Fibre</dt><dd aria-label="' + pf.fibre + ' of 5">' + dots(pf.fibre) + '</dd></div><div><dt>Aroma</dt><dd aria-label="' + pf.aroma + ' of 5">' + dots(pf.aroma) + "</dd></div></dl>" : "") +
-      (v.bestFor ? '<p class="best"><b>Best for</b> ' + esc(v.bestFor) + "</p>" : "") +
-      '<div class="v-foot"><span class="v-window">' + niceDate(v.window[0]) + " – " + niceDate(v.window[1]) + "</span>" +
-      '<button type="button" class="btn btn-sm btn-gold v-choose" data-choose="' + v.id + '">Choose ' + esc(v.name.replace("Malihabadi ", "")) + ' <span aria-hidden="true">→</span></button></div>' +
+      '<div class="v-foot"><button type="button" class="btn btn-sm btn-ghost v-choose" data-choose="' + v.id + '">Choose ' + esc(v.name.replace("Malihabadi ", "")) + ' <span aria-hidden="true">→</span></button></div>' +
       "</article>";
   }).join("");
   $("#varietyMinor").innerHTML = minor.length ? '<p class="minor-title">Also from our orchard, not shipped in 2027</p><div class="minor-row">' + minor.map(function (v) {
     return '<article class="v-mini" data-variety="' + v.id + '" style="--accent:' + v.accent + '">' + silhouette(v, "v-sil-sm") +
-      '<div><h3>' + esc(v.name) + ' <span class="v-hindi" lang="hi">' + esc(v.hindi) + "</span></h3><p>" + esc(v.taste.join(" · ")) + (v.bestFor ? ". " + esc(v.bestFor) + "." : "") + '</p></div></article>';
+      "<div><h3>" + esc(v.name) + "</h3><p>" + esc(v.notes) + "</p></div></article>";
   }).join("") + "</div>" : "";
 
   /* Phone swipe row: dots that follow the visible panel and jump to a panel when tapped */
@@ -170,14 +187,9 @@
     // Same (value - min) / (max - min) as the thumb; CSS adds the thumb-radius inset on both sides.
     marker.style.setProperty("--x", ((scrub.value - scrub.min) / (scrub.max - scrub.min)).toFixed(4));
     $$(".cal-row").forEach(function (r) { r.classList.toggle("on", ripe.some(function (v) { return v.id === r.getAttribute("data-variety"); })); });
-    $$("[data-variety] .ripe-pill").forEach(function (pill) {
-      var id = pill.closest("[data-variety]").getAttribute("data-variety");
-      pill.hidden = !ripe.some(function (v) { return v.id === id; });
-      pill.textContent = "Ripe on " + shortDate(day);
-    });
     scrub.setAttribute("aria-valuetext", label);
     ripeOut.innerHTML = ripe.length
-      ? "On <b>" + label + "</b> you'd get: " + ripe.map(function (v) { return esc(v.name.replace("Malihabadi ", "")) + (sellable[v.id] ? "" : " (orchard only)"); }).join(" · ")
+      ? "On <b>" + label + "</b> you'd get: " + ripe.map(function (v) { return esc(v.name.replace("Malihabadi ", "")) + (sellable[v.id] ? "" : " (orchard only)"); }).join(", ")
       : "On <b>" + label + "</b>: nothing ripe yet (or the season is over).";
   }
   scrub.addEventListener("input", onScrub);
@@ -231,96 +243,23 @@
       }).join("") + "</div></article>";
   }).join("");
 
-  // the product picture carries the chosen box size; on change the picture and price spring in
-  function sizeArt(card, animate) {
+  // the product picture carries the chosen box size
+  function sizeArt(card) {
     var row = $(".p-item:not([hidden])", card), art = $(".pv-art", card), p = row && productById[row.getAttribute("data-id")];
     if (!art || !p) return;
     art.setAttribute("data-kg", p.variety === "mixed" ? "3 × 5 kg" : p.kg + " kg");
-    if (!animate || reduceMotion || !art.animate) return;
-    art.animate([{ transform: "scale(.84) rotate(-7deg)" }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.34,1.7,.6,1)" });
-    var pw = $(".p-price-wrap", row);
-    if (pw) pw.animate([{ transform: "translateY(45%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.34,1.5,.6,1)" });
   }
-  $$(".pv", productList).forEach(function (c) { sizeArt(c, false); });
+  $$(".pv", productList).forEach(function (c) { sizeArt(c); });
 
-  // run non-urgent setup when the main thread is idle (setTimeout fallback), so the first paint is one short task
-  function idle(fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1200 }); else setTimeout(fn, 200); }
 
-  // size toggle + sliding pill indicator (the pill moves; the checked label stays put)
-  function placePill(seg) {
-    var pill = seg.querySelector(".seg-pill"), on = seg.querySelector("input:checked + span");
-    if (!pill || !on || !on.offsetWidth) return;
-    seg.style.setProperty("--sx", on.offsetLeft + "px");
-    seg.style.setProperty("--sw", on.offsetWidth + "px");
-    seg.classList.add("has-pill");
-  }
-  $$(".seg", productList).forEach(function (seg) {
-    var pill = document.createElement("span"); pill.className = "seg-pill"; pill.setAttribute("aria-hidden", "true");
-    seg.insertBefore(pill, seg.firstChild);
-  });
-  var placeAllPills = function () { // all reads first, then all writes: one layout, no thrashing
-    var m = $$(".seg", productList).map(function (seg) { var on = seg.querySelector("input:checked + span"); return [seg, on && on.offsetWidth ? [on.offsetLeft, on.offsetWidth] : null]; });
-    m.forEach(function (x) { if (!x[1]) return; x[0].style.setProperty("--sx", x[1][0] + "px"); x[0].style.setProperty("--sw", x[1][1] + "px"); x[0].classList.add("has-pill"); });
-  };
-  idle(placeAllPills);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAllPills);
-  addEventListener("resize", placeAllPills, { passive: true });
+  // size toggle
   productList.addEventListener("change", function (e) {
     if (!e.target.matches(".seg input")) return;
     var card = e.target.closest(".pv");
     $$(".p-item", card).forEach(function (row) { row.hidden = row.getAttribute("data-id") !== e.target.value; });
-    placePill(e.target.closest(".seg"));
-    sizeArt(card, true);
+    sizeArt(card);
   });
 
-  /* fly-to-cart: a flat Dasheri arcs (quadratic path) from the + button to the cart bar (mobile) or the summary total (desktop) */
-  function flyToCart(from) {
-    if (reduceMotion || !from.animate) return;
-    var target = (mqMobile.matches && !$("#cartBar").hidden) ? $("#cartBarBtn .cart-mango") : $("#sumTotal");
-    if (!target) return;
-    var a = from.getBoundingClientRect(), b = target.getBoundingClientRect();
-    if (!b.width || b.bottom < 0 || b.top > innerHeight) return;
-    var m = document.createElement("span");
-    m.className = "fly-m"; m.setAttribute("aria-hidden", "true");
-    m.innerHTML = '<svg viewBox="0 0 120 150" width="22" height="28"><use href="#m-dasheri"/></svg>';
-    document.body.appendChild(m);
-    var x0 = a.left + a.width / 2 - 11, y0 = a.top + a.height / 2 - 14, x2 = b.left + b.width / 2 - 11, y2 = b.top + b.height / 2 - 14;
-    var x1 = (x0 + x2) / 2, y1 = Math.min(y0, y2) - 110, frames = [];
-    for (var k = 0; k <= 10; k++) {
-      var t = k / 10, u = 1 - t;
-      frames.push({ transform: "translate(" + (u * u * x0 + 2 * u * t * x1 + t * t * x2).toFixed(1) + "px," + (u * u * y0 + 2 * u * t * y1 + t * t * y2).toFixed(1) + "px) rotate(" + (-20 + t * 40).toFixed(1) + "deg) scale(" + (1 - t * .35).toFixed(2) + ")" });
-    }
-    m.animate(frames, { duration: 520, easing: "cubic-bezier(.65,0,.35,1)" }).onfinish = function () { m.parentNode && m.parentNode.removeChild(m); pop($("#cartBar")); wob(target); };
-    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.isActive) { try { navigator.vibrate(8); } catch (err) {} }
-  }
-  function wob(el) { if (reduceMotion || !el || !el.classList) return; el.classList.remove("wob"); void el.getBoundingClientRect(); el.classList.add("wob"); }
-  var booted = false; setTimeout(function () { booted = true; }, 0); // no restart-reflow while the page is still starting up
-  function pop(el) { if (reduceMotion || !el || !booted) return; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
-
-  /* odometer: when the city changes, each digit of a visible price rolls to its new value (visual overlay only;
-     the real text in .p-price changes immediately, so screen readers and copy/paste always get the true price) */
-  function odometer(priceEl, from, to) {
-    var wrap = priceEl.parentNode;
-    if (reduceMotion || from === to || !wrap || !priceEl.offsetParent) return;
-    var old = wrap.querySelector(".odo"); if (old) wrap.removeChild(old);
-    var f = from.replace(/[^\d]/g, ""), digitsTo = to.replace(/[^\d]/g, "");
-    if (!digitsTo) return;
-    while (f.length < digitsTo.length) f = "0" + f;
-    f = f.slice(-digitsTo.length);
-    var html = "", di = 0, n = 0;
-    for (var i = 0; i < to.length; i++) {
-      var ch = to.charAt(i);
-      if (/\d/.test(ch)) {
-        html += '<span class="odo-c"><span class="odo-s" style="--from:' + f.charAt(di) + ";--to:" + ch + ";--dl:" + (n * 20) + 'ms"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span>';
-        di++; n++;
-      } else html += esc(ch);
-    }
-    var o = document.createElement("span"); o.className = "odo"; o.setAttribute("aria-hidden", "true"); o.innerHTML = html;
-    o.style.textAlign = getComputedStyle(priceEl).textAlign;
-    wrap.appendChild(o); wrap.classList.add("rolling");
-    void o.offsetWidth; o.classList.add("go");
-    setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); wrap.classList.remove("rolling"); }, 340 + n * 20);
-  }
   productList.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-act]");
     if (!btn) return;
@@ -330,8 +269,6 @@
     qty[id] = Math.max(0, Math.min(max, qty[id] + (btn.getAttribute("data-act") === "inc" ? 1 : -1)));
     var out = row.querySelector("output");
     out.textContent = qty[id];
-    pop(out); pop(row.closest(".pv"));
-    if (btn.getAttribute("data-act") === "inc") flyToCart(btn);
     row.querySelector('[data-act="dec"]').disabled = qty[id] === 0;
     row.querySelector('[data-act="inc"]').disabled = qty[id] >= max;
     update();
@@ -346,6 +283,7 @@
     citySel.appendChild(o);
   });
   var shortCity = function (n) { return n.replace(/\s*\(.*\)/, ""); };
+  var cityShort = function (c) { return c.short || shortCity(c.name); };
   chips.innerHTML = activeCities.map(function (c) {
     return '<label class="chip"><input type="radio" name="cityChip" value="' + c.id + '"><span>' + esc(shortCity(c.name)) + "</span></label>";
   }).join("");
@@ -362,24 +300,33 @@
     if (!city || !city.zone || city.zone === "ncr") return p.price;
     return (p.zonePrices || {})[city.zone];
   }
+  // Lowest delivered price across the active cities: shown as "from ₹X" until a city is chosen (no price jump later)
+  function minPrice(p) {
+    var ps = activeCities.map(function (c) { return priceFor(p, c); }).filter(function (x) { return x !== undefined; });
+    return ps.length ? Math.min.apply(null, ps) : p.price;
+  }
   function refreshPrices() {
     var city = cityById(citySel.value);
     cfg.products.forEach(function (p) {
       var row = productList.querySelector('.p-item[data-id="' + p.id + '"]');
       if (!row) return;
-      var price = priceFor(p, city), out = !p.stock || p.stock <= 0;
+      var price = city ? priceFor(p, city) : minPrice(p), out = !p.stock || p.stock <= 0;
       var na = price === undefined;
       row.classList.toggle("is-na", na);
-      var priceEl = row.querySelector(".p-price"), was = priceEl.textContent, now = na ? "-" : inr(price);
+      row.classList.toggle("no-city", !city);
+      var priceEl = row.querySelector(".p-price"), now = na ? "" : (city ? "" : "from ") + inr(price);
       priceEl.textContent = now;
-      if (!na && was !== "-" && pricesReady) odometer(priceEl, was, now);
-      row.querySelector(".p-unit").textContent = na ? "" : unitPrice(price, p.kg);
-      row.querySelector(".p-zone").textContent = na ? "" : (city ? "Delivered to " + shortCity(city.name) : "Delivered, Delhi NCR");
+      row.querySelector(".p-unit").textContent = na ? "" : (city ? "" : "from ") + unitPrice(price, p.kg);
+      row.querySelector(".p-zone").textContent = na ? "" : (city ? "Delivered to " + cityShort(city) : "Choose your city for your delivered price");
       var naEl = row.querySelector(".p-na");
       naEl.hidden = !na;
-      naEl.textContent = na ? "Not delivered to " + shortCity(city.name) + " this season." : "";
+      if (!na) naEl.textContent = "";
+      else if (p.variety === "mixed") {
+        var ask = waLink("Namaste! Is the Season Pass available in " + cityShort(city) + "?");
+        naEl.innerHTML = "Delhi NCR only this season. " + (ask ? '<a href="' + esc(ask) + '" target="_blank" rel="noopener">Ask us on WhatsApp for your city</a>' : "Ask us on WhatsApp for your city");
+      } else naEl.textContent = "Not delivered to " + cityShort(city) + " this season.";
       if (na && qty[p.id]) { qty[p.id] = 0; row.querySelector("output").textContent = 0; }
-      row.querySelector('[data-act="inc"]').disabled = na || out || qty[p.id] >= Math.min(p.maxPerOrder || 10, p.stock || 0);
+      row.querySelector('[data-act="inc"]').disabled = !city || na || out || qty[p.id] >= Math.min(p.maxPerOrder || 10, p.stock || 0);
       row.querySelector('[data-act="dec"]').disabled = qty[p.id] === 0;
     });
     $$(".pv").forEach(function (card) {
@@ -407,7 +354,37 @@
   var savedCity = store.get("bm-city");
   if (savedCity && cityById(savedCity) && cityById(savedCity).active) { citySel.value = savedCity; }
 
-  $("#f-gift").addEventListener("change", function (e) { $("#giftNoteWrap").hidden = !e.target.checked; });
+  /* gift: recipient fields (required while ticked), card counter, address label */
+  function syncGift() {
+    var on = $("#f-gift").checked;
+    $("#giftNoteWrap").hidden = !on;
+    $("#f-rname").required = on; $("#f-rphone").required = on;
+    $("#f-address-label").textContent = on ? "Recipient's delivery address" : "Delivery address";
+    if (!on) ["#f-rname", "#f-rphone"].forEach(function (s) { $(s).removeAttribute("aria-invalid"); showMsg($(s), ""); });
+  }
+  $("#f-gift").addEventListener("change", function () { syncGift(); syncReady(); });
+  var gn = $("#f-giftnote");
+  gn.addEventListener("input", function () { $("#f-giftnote-count").textContent = gn.value.length + " / 200"; });
+
+  /* preferred delivery: only weeks inside the chosen varieties' season; hidden for a Season-Pass-only order */
+  var WEEKS = [["Last week of May", "05-25"], ["First week of June", "06-01"], ["Second week of June", "06-08"], ["Third week of June", "06-15"],
+    ["Last week of June", "06-22"], ["First week of July", "07-01"], ["Second week of July", "07-08"], ["Third week of July", "07-15"]];
+  var weekStart = function (label) { var w = WEEKS.filter(function (x) { return x[0] === label; })[0]; return w ? d(cfg.brand.season + "-" + w[1]) : null; };
+  function syncWeeks(c) {
+    var sel = $("#f-week"), ids = {};
+    c.lines.forEach(function (l) { if (l.p.variety !== "mixed") ids[l.p.variety] = 1; });
+    var passOnly = c.lines.length > 0 && !Object.keys(ids).length;
+    $("#weekField").hidden = passOnly;
+    var vs = Object.keys(ids).length ? Object.keys(ids) : Object.keys(sellable);
+    var s0 = Math.min.apply(null, vs.map(function (id) { return d(varietyById[id].window[0]).getTime(); }));
+    var e0 = Math.max.apply(null, vs.map(function (id) { return d(varietyById[id].window[1]).getTime(); }));
+    var opts = ["Earliest available"].concat(WEEKS.filter(function (w) { var st = weekStart(w[0]).getTime(); return st + 7 * DAY > s0 && st <= e0; }).map(function (w) { return w[0]; }));
+    var have = $$("option", sel).map(function (o) { return o.value; });
+    if (have.join("|") === opts.join("|")) return;
+    var keep = sel.value;
+    sel.innerHTML = opts.map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("");
+    sel.value = opts.indexOf(keep) >= 0 ? keep : opts[0];
+  }
 
   function calc() {
     var lines = [], sub = 0, varieties = {}, maxDeliveries = 0;
@@ -431,19 +408,6 @@
     return { lines: lines, sub: sub, fee: fee, dispatches: dispatches, city: city, total: sub + (fee || 0) };
   }
 
-  /* count-up for the cart bar (visual only; the live region gets the final value) */
-  var shownTotal = 0, countRaf = 0;
-  function countTo(el, to) {
-    if (reduceMotion) { el.textContent = inr(to); shownTotal = to; return; }
-    cancelAnimationFrame(countRaf);
-    var from = shownTotal, t0 = performance.now(), dur = 380;
-    (function step(t) {
-      var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      el.textContent = inr(from + (to - from) * e);
-      if (k < 1) countRaf = requestAnimationFrame(step); else shownTotal = to;
-    })(t0);
-  }
-
   var cartBar = $("#cartBar"), boxesCount = 0;
   function update() {
     var c = calc();
@@ -459,24 +423,21 @@
     // cart bar
     boxesCount = c.lines.reduce(function (a, l) { return a + l.q; }, 0);
     $("#cartCount").textContent = boxesCount + (boxesCount === 1 ? " box" : " boxes");
-    countTo($("#cartTotalVis"), c.total);
+    $("#cartTotalVis").textContent = inr(c.total);
     $("#cartTotalLive").textContent = boxesCount ? boxesCount + (boxesCount === 1 ? " box, " : " boxes, ") + "total " + inr(c.total) : "";
-    pop(cartBar);
     setCartBar();
+    syncWeeks(c);
+    if (typeof syncReady === "function" && errBoxReady()) $("#formError").hidden = true;
   }
 
   /* ---------- sticky cart bar + drawer (mobile) ---------- */
-  var orderInView = false, summaryInView = false, barTimer = 0;
+  var orderInView = false, summaryInView = false;
   var mqMobile = window.matchMedia("(max-width: 959px)");
   var summaryEl = $("#summary"), summaryHome = $("#summaryHome"), drawer = $("#cartDrawer");
   function setCartBar() {
     var show = mqMobile.matches && orderInView && !summaryInView && boxesCount > 0 && !drawer.open && $("#payPanel").hidden;
-    clearTimeout(barTimer);
-    if (show) { cartBar.classList.remove("out"); cartBar.hidden = false; }
-    else if (!cartBar.hidden) {
-      if (reduceMotion) cartBar.hidden = true;
-      else { cartBar.classList.add("out"); barTimer = setTimeout(function () { cartBar.hidden = true; cartBar.classList.remove("out"); }, 260); } // slide out, then hide
-    }
+    if (show) cartBar.hidden = false;
+    else cartBar.hidden = true;
     document.body.classList.toggle("has-cart-bar", show);
   }
   if ("IntersectionObserver" in window) {
@@ -486,21 +447,18 @@
   }
   (mqMobile.addEventListener ? mqMobile.addEventListener.bind(mqMobile, "change") : mqMobile.addListener.bind(mqMobile))(function () { if (drawer.open) closeDrawer(); setCartBar(); });
 
-  function vt(fn) { if (document.startViewTransition && !reduceMotion) document.startViewTransition(fn); else fn(); }
-  /* Is the delivery form complete? (checked quietly: no error marks) */
-  var REQUIRED = ["#f-name", "#f-phone", "#f-city", "#f-address", "#f-pin"];
-  function quietOk(el) {
-    var v = el.value.trim();
-    if (el.required && !v) return false;
-    if (el.name === "phone") return v.replace(/\D/g, "").length >= 10;
-    if (el.name === "pin") return /^\d{6}$/.test(v);
-    return true;
+  function vt(fn) { // the confirmation panel fades in (part of the confirmation moment); a skipped transition is not an error
+    if (!document.startViewTransition || reduceMotion) return fn();
+    var t = document.startViewTransition(fn), quiet = function () {};
+    if (t) { if (t.ready) t.ready.catch(quiet); if (t.finished) t.finished.catch(quiet); if (t.updateCallbackDone) t.updateCallbackDone.catch(quiet); }
   }
-  function formReady() { return REQUIRED.every(function (s) { return quietOk($(s)); }); }
+  /* Is the delivery form complete? (checked quietly: no error marks) */
+  function formReady() { return activeFields().every(function (el) { return !fieldErr(el); }); }
+  function errBoxReady() { return formReady() && calc().lines.length > 0; }
   function syncReady() {
     var ready = formReady(), go = $("#cartGo");
     go.classList.toggle("ready", ready);
-    go.firstChild.nodeValue = ready ? "Send " : "Review ";
+    go.firstChild.nodeValue = ready ? "Review & send " : "Review ";
     drawer.classList.toggle("needs-details", !ready);
   }
   var afterClose = null;
@@ -549,7 +507,7 @@
     card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
     card.classList.add("chosen");
     setTimeout(function () { card.classList.remove("chosen"); }, 1600);
-    var inc = card.querySelector(".p-item:not([hidden]) [data-act=inc]");
+    var inc = card.querySelector(".p-item:not([hidden]) [data-act=inc]:not([disabled])") || (!citySel.value && $("input", chips));
     setTimeout(function () { (inc || card).focus({ preventScroll: true }); }, reduceMotion ? 0 : 450);
   });
 
@@ -558,21 +516,21 @@
   syncCityField();
   pricesReady = true;
 
-  /* validation + submit */
+  /* validation + submit: inline messages next to each field, cleared as soon as the field is fixed */
   var form = $("#orderForm"), errBox = $("#formError");
-  function fieldOk(el) {
-    var v = el.value.trim(), ok = true;
-    if (el.required && !v) ok = false;
-    if (ok && el.name === "phone") ok = v.replace(/\D/g, "").length >= 10;
-    if (ok && el.name === "pin") ok = /^\d{6}$/.test(v);
-    el.setAttribute("aria-invalid", ok ? "false" : "true");
-    return ok;
-  }
+  form.addEventListener("focusin", function () { if (deskMode()) loadQr(); }, { once: true });
   $$("input, select, textarea", form).forEach(function (el) {
-    el.addEventListener("blur", function () { if (el.value) fieldOk(el); });
-    el.addEventListener("input", syncReady);
+    el.addEventListener("blur", function () { if (el.value && isChecked(el)) fieldOk(el); });
+    el.addEventListener("input", function () {
+      if (el.getAttribute("aria-invalid") === "true") fieldOk(el);
+      if (el.name === "pin" && /^[1-9]\d{5}$/.test(el.value.trim())) pinWarn();
+      syncReady();
+      if (errBoxReady()) errBox.hidden = true;
+    });
   });
+  citySel.addEventListener("change", function () { if (citySel.getAttribute("aria-invalid") === "true") fieldOk(citySel); if ($("#f-pin").value) pinWarn(); });
   citySel.addEventListener("blur", syncCityField);
+  syncGift();
   syncReady();
 
   function makeRef() {
@@ -582,67 +540,174 @@
     return "BM-" + y + m + dd + "-" + r;
   }
 
+  /* field rules (F1) */
+  function normPhone(v) {
+    var x = String(v || "").replace(/\D/g, "");
+    if (x.length === 12 && x.slice(0, 2) === "91") x = x.slice(2);
+    else if (x.length === 11 && x.charAt(0) === "0") x = x.slice(1);
+    return /^[6-9]\d{9}$/.test(x) ? x : null;
+  }
+  function fmtPhone(x) { return "+91 " + x.slice(0, 5) + " " + x.slice(5); }
+  function fieldMsg(n) { return ({
+    name: "Please enter your name.", phone: "Enter a 10-digit Indian mobile number.", city: "Choose your delivery city.",
+    rname: "Please enter the recipient's name.", rphone: "Enter the recipient's 10-digit mobile number.",
+    address: "Add house/flat number, building and street.", pin: "PIN codes have 6 digits."
+  })[n]; }
+  function fieldErr(el) {
+    var v = el.value.trim(), n = el.name;
+    if (n === "name" || n === "rname" || n === "city") return v ? "" : fieldMsg(n);
+    if (n === "phone" || n === "rphone") return normPhone(v) ? "" : fieldMsg(n);
+    if (n === "address") return v.length >= 15 && /\d/.test(v) ? "" : fieldMsg("address");
+    if (n === "pin") return /^[1-9]\d{5}$/.test(v) ? "" : fieldMsg("pin");
+    return "";
+  }
+  function activeFields() {
+    var a = ["#f-name", "#f-phone", "#f-city"];
+    if ($("#f-gift").checked) a.push("#f-rname", "#f-rphone");
+    return a.concat(["#f-address", "#f-pin"]).map(function (x) { return $(x); });
+  }
+  function isChecked(el) { return !!document.getElementById(el.id + "-msg"); }
+  function showMsg(el, text, warn) {
+    var m = document.getElementById(el.id + "-msg");
+    if (!m) return;
+    m.textContent = text; m.classList.toggle("warn", !!warn);
+  }
+  function fieldOk(el) {
+    var err = fieldErr(el);
+    el.setAttribute("aria-invalid", err ? "true" : "false");
+    showMsg(el, err);
+    if (!err && el.name === "pin") pinWarn();
+    return !err;
+  }
+  // PIN vs city: a soft check (some suburbs are edge cases). Shown inline; the first Send asks once to check it.
+  function pinMatches(pin, c) { return !c || !c.pins || !c.pins.length || c.pins.some(function (pre) { return pin.indexOf(pre) === 0; }); }
+  function pinWarn() {
+    var el = $("#f-pin"), v = el.value.trim(), c = cityById(citySel.value);
+    if (!/^[1-9]\d{5}$/.test(v)) return true;
+    if (c && !pinMatches(v, c)) { showMsg(el, "This PIN looks outside " + cityShort(c) + ". Check the city or PIN.", true); return false; }
+    showMsg(el, "");
+    return true;
+  }
+  var pinAck = "";
+
+  /* reference: kept for the session (resends and reloads reuse it); last order kept on this device for 30 days */
+  var sess = {
+    get: function () { try { return JSON.parse(sessionStorage.getItem("bm-order") || "null"); } catch (e) { return null; } },
+    set: function (v) { try { sessionStorage.setItem("bm-order", JSON.stringify(v)); } catch (e) {} },
+    clear: function () { try { sessionStorage.removeItem("bm-order"); localStorage.removeItem("bm-last"); } catch (e) {} }
+  };
+
+  /* desktop (wide screen, mouse): no auto-open of wa.me; show a locally generated QR + WhatsApp Web + copy */
+  function deskMode() { return window.matchMedia && matchMedia("(min-width: 960px) and (pointer: fine)").matches; }
+  var qrLoading = null;
+  function loadQr() {
+    if (window.BMQR) return Promise.resolve();
+    if (!qrLoading) qrLoading = new Promise(function (res, rej) {
+      var sc = document.createElement("script"); sc.src = "qr.js"; sc.onload = res; sc.onerror = function () { qrLoading = null; rej(); };
+      document.head.appendChild(sc);
+    });
+    return qrLoading;
+  }
+  var lastMsg = "";
+  function showDesk(url) {
+    var box = $("#deskSend"), q = $("#deskQr");
+    box.hidden = false; q.hidden = false;
+    loadQr().then(function () {
+      var code = window.BMQR(url);
+      q.innerHTML = '<svg viewBox="0 0 ' + code.size + " " + code.size + '" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="#fff"/><path d="' + code.path + '" fill="#1C1A14"/></svg>';
+      q.setAttribute("data-version", code.version);
+    }).catch(function () { q.hidden = true; });
+  }
+  function msgName(p) { return shortName(p).replace(" · ", " "); }
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var c = calc(), problems = [];
-    if (!c.lines.length) problems.push("add at least one box");
-    var bad = ["#f-name", "#f-phone", "#f-city", "#f-address", "#f-pin"].map(function (s) { return $(s); }).filter(function (el) { return !fieldOk(el); });
-    if (bad.length) problems.push("check the highlighted delivery details");
+    if (!c.lines.length) problems.push(c.city ? "add at least one box" : "choose your city and add at least one box");
+    var bad = activeFields().filter(function (el) { return !fieldOk(el); });
+    if (bad.length) problems.push("fix the details marked in the form");
     if (problems.length) {
       errBox.textContent = "Please " + problems.join(" and ") + ".";
       errBox.style.whiteSpace = "";
       errBox.hidden = false;
-      if (bad.length || !c.lines.length) closeDrawer();
-      var target = bad[0] || productList.querySelector(".p-item:not([hidden]) button[data-act=inc]:not([disabled])") || productList;
+      closeDrawer();
+      var target = !c.lines.length && !c.city ? $("input", chips) : bad[0] || productList.querySelector(".p-item:not([hidden]) button[data-act=inc]:not([disabled])") || productList;
       target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
       target.focus({ preventScroll: true });
       return;
     }
+    var pinEl = $("#f-pin"), pinKey = pinEl.value.trim() + "|" + citySel.value;
+    if (!pinWarn() && pinAck !== pinKey) {
+      pinAck = pinKey;
+      errBox.textContent = "This PIN looks outside " + cityShort(c.city) + ". Check the city or PIN. If it's right, press Send again.";
+      errBox.style.whiteSpace = ""; errBox.hidden = false;
+      closeDrawer();
+      pinEl.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+      pinEl.focus({ preventScroll: true });
+      return;
+    }
     errBox.hidden = true;
 
-    var f = form.elements, ref = makeRef();
-    var advance = Math.round(c.total * (cfg.payment.advancePercentForPreorder || 100) / 100);
-    var msg = [
-      "Namaste! I'd like to place a " + orderKind + ": " + cfg.brand.name + ", Season " + cfg.brand.season + ".",
-      "Ref: " + ref, "",
-      "Boxes:"
-    ].concat(c.lines.map(function (l) { return "- " + l.q + " x " + l.p.name + " = " + inr(l.amt); }))
-     .concat([
-      "Boxes total: " + inr(c.sub),
-      "Delivery (" + c.city.name + (c.dispatches > 1 ? ", " + c.dispatches + " dispatches" : "") + "): " + (c.fee ? inr(c.fee) : "Included"),
-      "Estimated total: " + inr(c.total), "",
-      "Name: " + f.name.value.trim(),
-      "Phone: " + f.phone.value.trim(),
-      "Address: " + f.address.value.trim().replace(/\s+/g, " "),
-      "PIN: " + f.pin.value.trim(),
-      "City: " + c.city.name,
-      "Preferred delivery: " + f.week.value,
-      f.gift.checked ? "Gift: Yes. Card message: \"" + f.giftnote.value.trim() + "\"" : "Gift: No",
-      f.ref.value.trim() ? "Referral code: " + f.ref.value.trim().toUpperCase() : null,
-      f.optin.checked ? "Next season's early access on WhatsApp: YES, please add me (I can reply STOP any time)" : null,
-      "",
-      "Please confirm availability and my dispatch date."
-    ]).filter(function (line) { return line !== null; }).join("\n");
+    var f = form.elements, gift = f.gift.checked, cs = cityShort(c.city);
+    var boxes = c.lines.reduce(function (a, l) { return a + l.q; }, 0);
+    var pass = c.lines.filter(function (l) { return l.p.variety === "mixed"; })[0];
+    var who = f.name.value.trim().replace(/\s+/g, " ") + " · " + fmtPhone(normPhone(f.phone.value));
+    var cityPin = cs + " " + f.pin.value.trim();
+    var card = gift ? f.giftnote.value.trim().replace(/\s+/g, " ") : "";
+    var weekShown = !$("#weekField").hidden;
+    var week = weekShown ? f.week.value : "Season Pass schedule";
+    var body = [cs + " · " + boxes + (boxes === 1 ? " box" : " boxes") + " · " + inr(c.total) + " delivered", ""]
+      .concat(c.lines.map(function (l) { return l.q + " x " + msgName(l.p) + " = " + inr(l.amt); }))
+      .concat(pass && pass.p.schedule ? ["Season Pass schedule: " + pass.p.schedule] : [])
+      .concat([(cfg.previewMode ? "Total at current prices: " : "Total (delivered): ") + inr(c.total) + (c.fee ? " (includes " + inr(c.fee) + " delivery)" : " (delivery included)"), ""])
+      .concat(gift ? [
+        "DELIVER TO (gift)",
+        f.rname.value.trim().replace(/\s+/g, " ") + " · " + fmtPhone(normPhone(f.rphone.value)),
+        f.address.value.trim().replace(/\s+/g, " "), cityPin,
+        card ? "Card: \"" + card + "\"" : null,
+        "No prices in the box: " + (f.hideprices.checked ? "yes" : "no"),
+        "FROM (pays): " + who
+      ] : ["DELIVER TO", who, f.address.value.trim().replace(/\s+/g, " "), cityPin])
+      .concat([
+        weekShown ? "Preferred: " + week.charAt(0).toLowerCase() + week.slice(1) : null,
+        f.ref.value.trim() ? "Referral code: " + f.ref.value.trim().toUpperCase() : null,
+        f.optin.checked ? "Next season's early access on WhatsApp: yes, please add me (I can reply STOP any time)" : null,
+        "",
+        "Namaste! Please confirm my " + PH.kind + ".",
+        "(sent from " + cfg.brand.siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "") + ")"
+      ]).filter(function (line) { return line !== null; }).join("\n");
+
+    // same reference on resend; a changed order says so on its first line
+    var st = sess.get(), ref, updated = false;
+    if (st && st.ref) { ref = st.ref; updated = !!st.updated || st.sig !== body; } else ref = makeRef();
+    sess.set({ ref: ref, sig: body, updated: updated });
+    var msg = (updated ? "Updated order " + ref + " (replaces earlier message)" : "New " + PH.kind + " " + ref) + "\n" + body;
+    lastMsg = msg;
 
     closeDrawer();
-    var url = waLink(msg);
+    var url = waLink(msg), desk = deskMode();
+    $("#deskSend").hidden = true;
     if (url) {
-      window.open(url, "_blank", "noopener");
-      $("#waFallback").href = url;
+      $("#waFallback").href = url; $("#deskWeb").href = url;
+      if (desk) showDesk(url); else window.open(url, "_blank", "noopener");
+      store.set("bm-last", JSON.stringify({ ref: ref, url: url, total: c.total, kind: PH.kind, time: Date.now() }));
     } else {
       errBox.textContent = "Setup needed: the WhatsApp number is not set in config.js yet (contact.whatsappNumber). The message would have been:\n\n" + msg;
       errBox.style.whiteSpace = "pre-wrap";
       errBox.hidden = false;
     }
-    showPay(ref, advance, c, f.week.value);
+    $("#waFallback").hidden = !url || desk;
+    $("#noReply").innerHTML = "No reply from us " + replyWindow + "? Your message probably didn't go. " +
+      (desk ? "Scan the code again" : "Tap ‘Open WhatsApp again’") + " or message <b>" + esc(cfg.contact.displayPhone || "us on WhatsApp") + "</b> with your reference.";
+    $("#lastOrder").hidden = true;
+    showPay(ref, c, weekShown ? week : "");
   });
 
   /* expected dispatch week → .ics (all-day event spanning the week; an estimate) */
   function dispatchWeek(c, week) {
     var y = +cfg.brand.season;
-    var starts = { "First week of June": [5, 1], "Second week of June": [5, 8], "Third week of June": [5, 15], "Last week of June": [5, 22], "July": [6, 1] }[week];
-    var s;
-    if (starts) s = new Date(y, starts[0], starts[1]);
+    var ws = weekStart(week), s;
+    if (ws) s = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate());
     else {
       var first = c.lines.map(function (l) { var v = varietyById[l.p.variety === "mixed" ? "dasheri" : l.p.variety]; return d(v.window[0]); }).sort(function (a, b) { return a - b; })[0];
       s = new Date(first.getFullYear(), first.getMonth(), first.getDate());
@@ -662,8 +727,14 @@
     return "data:text/calendar;charset=utf-8," + encodeURIComponent(lines.join("\r\n"));
   }
 
-  function showPay(ref, amount, c, week) {
+  function referrerReward(zone) {
+    var r = ((cfg.referral || {}).referrerReward || {})[zone] || {};
+    return r.extraKg ? r.extraKg + " kg extra in your next box" : r.credit ? inr(r.credit) + " credit on your next box" : "";
+  }
+  function showPay(ref, c, week) {
     var panel = $("#payPanel");
+    var RF = cfg.referral || {}, rw = c.city ? referrerReward(c.city.zone) : "";
+    $("#refShare").textContent = rw && RF.friendDiscount ? "Once your box arrives, we'll send you your own referral code. A friend who uses it gets " + inr(RF.friendDiscount) + " off their first box, and for each friend whose box is delivered you get " + rw + " (up to " + (RF.maxPerSeason || 5) + " a season)." : "";
     $("#orderRef").textContent = ref;
     $("#ckRef").textContent = ref;
     var now = new Date();
@@ -673,7 +744,6 @@
     vt(function () { panel.hidden = false; });
     panel.hidden = false;
     void panel.offsetWidth; panel.classList.add("play");
-    setTimeout(function () { burst($(".confirm-art")); }, 1050);
     setCartBar();
     panel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     panel.focus({ preventScroll: true });
@@ -682,28 +752,81 @@
   function copyBtn(btn, text) {
     btn.addEventListener("click", function () {
       var t = typeof text === "function" ? text() : text;
-      if (navigator.clipboard && t) navigator.clipboard.writeText(t).then(function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1800); });
+      var label = btn.getAttribute("data-label") || btn.textContent;
+      btn.setAttribute("data-label", label);
+      if (!t) return;
+      var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = label; }, 1800); };
+      var legacy = function () { // clipboard API refused (older browser, unfocused tab): fall back to a temporary textarea
+        var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.appendChild(ta); ta.select();
+        var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta); btn.focus({ preventScroll: true });
+        if (ok) done();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, legacy); else legacy();
     });
   }
   copyBtn($("#copyRef"), function () { return $("#orderRef").textContent; });
+  copyBtn($("#deskCopy"), function () { return lastMsg; });
+
+  /* after sending: edit and resend (same reference), or start a new order (new reference) */
+  $("#editOrder").addEventListener("click", function () {
+    $("#payPanel").hidden = true; setCartBar();
+    $("#orderForm").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    $("#f-name").focus({ preventScroll: true });
+  });
+  function newOrder() {
+    sess.clear(); pinAck = ""; lastMsg = "";
+    Object.keys(qty).forEach(function (id) { qty[id] = 0; });
+    $$(".qty output", productList).forEach(function (o) { o.textContent = 0; });
+    var keepCity = citySel.value;
+    form.reset(); citySel.value = keepCity; syncChips();
+    $$("[aria-invalid]", form).forEach(function (el) { el.removeAttribute("aria-invalid"); });
+    $$(".field-msg", form).forEach(function (m) { m.textContent = ""; m.classList.remove("warn"); });
+    $("#f-giftnote-count").textContent = "0 / 200";
+    syncGift(); refreshPrices(); update(); syncReady();
+    errBox.hidden = true; $("#lastOrder").hidden = true; $("#payPanel").hidden = true; $("#deskSend").hidden = true;
+    setCartBar();
+    $("#order").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    var first = $("input:checked", chips) || $("input", chips);
+    if (first) first.focus({ preventScroll: true });
+  }
+  $("#newOrder").addEventListener("click", newOrder);
+
+  /* came back later (or the tab reloaded after WhatsApp)? show the last reference, kept on this device for 30 days */
+  (function () {
+    var last = null;
+    try { last = JSON.parse(store.get("bm-last") || "null"); } catch (e) {}
+    if (!last || !last.ref || !last.url || !/^https:\/\/wa\.me\//.test(last.url)) return;
+    if (Date.now() - (last.time || 0) > 30 * DAY) { try { localStorage.removeItem("bm-last"); } catch (e) {} return; }
+    var el = $("#lastOrder");
+    el.innerHTML = "Your " + esc(last.kind || "order") + " <b class=\"ref\">" + esc(last.ref) + "</b> · " + inr(last.total) +
+      ' · Didn\'t send it? <a href="' + esc(last.url) + '" target="_blank" rel="noopener">Open WhatsApp again</a> · <button type="button" class="linkish" id="lastNew">Start a new order</button>';
+    el.hidden = false;
+    $("#lastNew").addEventListener("click", newOrder);
+  })();
+
+  /* closed phase: no form, one clear path to the waitlist */
+  if (OP === "closed") {
+    $("#orderForm").hidden = true; $("#cityPick").hidden = true;
+    var oc = $("#orderClosed");
+    oc.innerHTML = esc(PH.status) + ' <a href="#waitlist">Join the waitlist</a>';
+    oc.hidden = false;
+  }
 
   /* ---------- adopt a tree ---------- */
   var A = cfg.adoptTree;
-  // "Best value" = lowest price per guaranteed kg (computed, not a popularity claim)
   var perKg = A.tiers.map(function (t) { return (earlyBird ? t.earlyBird : t.price) / t.guaranteedKg; });
-  var bestIdx = perKg.indexOf(Math.min.apply(null, perKg));
   $("#tierGrid").innerHTML = A.tiers.map(function (t, i) {
     var price = earlyBird ? t.earlyBird : t.price;
     var text = "Namaste! I'd like to adopt a tree for Season " + cfg.brand.season + ": " + t.name + " (" + inr(price) + (earlyBird ? ", early-bird" : "") + "). Please share the details.\nName:\nCity:";
     var href = waLink(text) || "#adopt";
-    var best = i === bestIdx && A.tiers.length > 1;
-    return '<article class="tier reveal' + (best ? " featured" : "") + '" style="--i:' + i + '">' +
-      (best ? '<p class="badge">Best value <span class="circ">₹' + Math.round(perKg[i]) + '/kg<svg class="pen" viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M14 30C8 18 26 7 58 6C92 5 114 13 113 25C112 38 86 45 56 45C26 45 7 38 9 26C10 18 20 12 34 9"/></svg></span></p>' : "") +
+    return '<article class="tier reveal" style="--i:' + i + '">' +
       "<h3>" + esc(t.name) + "</h3>" +
       '<p class="tier-price">' + inr(price) + (earlyBird ? "<s>" + inr(t.price) + "</s>" : "") + "</p>" +
       '<p class="tier-kg">' + (earlyBird ? "Early-bird price until " + niceDate(w.earlyBirdAdoptCloses) + " · " : "") + "Guaranteed " + t.guaranteedKg + " kg · ₹" + Math.round(perKg[i]) + " per kg</p>" +
       "<ul>" + t.perks.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-      '<a class="btn ' + (best ? "btn-gold" : "btn-ghost") + '" href="' + href + '"' + (href.charAt(0) === "#" ? "" : ' target="_blank" rel="noopener"') + ">Adopt on WhatsApp</a></article>";
+      '<a class="btn btn-ghost" href="' + href + '"' + (href.charAt(0) === "#" ? "" : ' target="_blank" rel="noopener"') + ">Adopt on WhatsApp</a></article>";
   }).join("");
   $("#shortfallNote").textContent = "Only " + A.stockTrees + " trees are open for adoption this season. " + A.shortfallPromise + " Visits are optional; you arrange your own travel.";
   if ($("#faqShortfall")) $("#faqShortfall").textContent = A.shortfallPromise; // moved to policies.html#more
@@ -752,10 +875,11 @@
   if (isSet(cfg.brand.email)) $("#footMail").href = "mailto:" + cfg.brand.email; else $("#footMail").parentNode.remove();
   if (isSet(cfg.brand.instagram)) $("#footIg").href = "https://instagram.com/" + cfg.brand.instagram.replace(/^@/, ""); else $("#footIg").parentNode.remove();
   if (!$("#footContact").children.length) $("#footContact").innerHTML = '<li class="fine">Contact details are being added before launch.</li>';
-  if (isSet(cfg.contact.displayPhone)) { $$("[data-phone]").forEach(function (el) { el.textContent = cfg.contact.displayPhone; }); $("#phoneWrap").hidden = false; }
+  if (isSet(cfg.contact.displayPhone)) { $$("[data-phone]").forEach(function (el) { el.textContent = cfg.contact.displayPhone; }); }
+  if (isSet(cfg.brand.email)) $$("[data-email]").forEach(function (el) { el.textContent = cfg.brand.email; });
   $$("[data-area]").forEach(function (el) { el.textContent = cfg.contact.orchardArea; });
   var activeNames = activeCities.map(function (c) { return shortCity(c.name); });
-  $("#faqCities").textContent = "This season: " + activeNames.join(", ") + ". Not on the list? Message us and we'll tell you honestly whether we can get a box to you in good condition.";
+  $("#faqCities").textContent = "This season: " + activeNames.join(", ") + ". Not on the list? Message us and we'll tell you whether we can get a box to you in good condition.";
   var legal = [];
   var C = cfg.compliance;
   if (isSet(C.fssaiNumber)) legal.push("FSSAI Reg. No. " + C.fssaiNumber);
@@ -767,8 +891,21 @@
 
   /* ---------- referral hint ---------- */
   var RF = cfg.referral || {};
-  if (RF.referrerCredit) $("#refShare").textContent = "Once your box arrives, you'll get your own referral code: friends get " + inr(RF.friendDiscount) + " off their first box, and you get " + inr(RF.referrerCredit) + " credit for each one (up to " + (RF.maxPerSeason || 5) + " a season).";
   if (RF.friendDiscount) $("#refHint").textContent = "A friend's code gives you " + inr(RF.friendDiscount) + " off your first box. We apply it when we confirm your order.";
+  // FAQ answer built from config: the referrer's reward depends on their delivery zone
+  if (RF.friendDiscount && RF.referrerReward) {
+    var byReward = [];
+    activeCities.forEach(function (c) {
+      var t = referrerReward(c.zone); if (!t) return;
+      var g = byReward.filter(function (x) { return x.t === t; })[0];
+      if (!g) { g = { t: t, names: [] }; byReward.push(g); }
+      g.names.push(cityShort(c));
+    });
+    var orList = function (a) { return a.length > 1 ? a.slice(0, -1).join(", ") + " or " + a[a.length - 1] : a[0]; };
+    $("#faqReferral").innerHTML = "Yes. Once your first box arrives, we send you your own referral code. A friend who uses it gets " + inr(RF.friendDiscount) +
+      " off their first box. For each friend whose box is delivered, you get " + byReward.map(function (g) { return g.t + " in " + orList(g.names); }).join(", or ") +
+      " (up to " + (RF.maxPerSeason || 5) + ' friends a season). See the <a href="policies.html#referrals">referral terms</a>.';
+  }
 
   /* ---------- FAQ spray wording (driven by claims flags) ---------- */
   var CL = cfg.claims || {};
@@ -833,7 +970,6 @@
 
   /* ---------- reveals: one-shot, time-based (IntersectionObserver adds .in once, then forgets the element).
      Never tied to scroll position, so nothing is left half-faded when you stop scrolling. ---------- */
-  if (matchMedia("(max-width: 640px)").matches) $$(".gift-art.reveal:not(.photo)").forEach(function (el) { el.classList.remove("reveal"); });
   var reveals = $$(".reveal");
   if (!reduceMotion && "IntersectionObserver" in window) {
     var ro = new IntersectionObserver(function (entries) {
@@ -846,16 +982,8 @@
       });
     }, { threshold: .15, rootMargin: "0px 0px -8% 0px" });
     reveals.forEach(function (el) { ro.observe(el); });
-    var calEl = $(".calendar");
-    var co = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { calEl.classList.add("grown"); co.disconnect(); } }, { threshold: .3 });
-    co.observe(calEl);
-    // the hand tick on the carbide promise draws once, when the promises come into view
-    var pl = $(".promise-list");
-    if (pl) { var po = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { pl.classList.add("in"); po.disconnect(); } }, { threshold: .5 }); po.observe(pl); }
   } else {
     reveals.forEach(function (el) { el.classList.add("in"); });
-    if ($(".promise-list")) $(".promise-list").classList.add("in");
-    $(".calendar").classList.add("grown");
   }
 
   /* ---------- street-light night: one rAF-throttled scroll handler computes progress p and writes transform/opacity
@@ -867,7 +995,7 @@
     var ticking = false, active = false, lastP = -1, resolved = false, dist = 1, vw = 0, vh = 0, gScale = 1;
     var stage = $(".night-stage", night), groundEl = $(".n-ground", night);
     var nLight = $(".n-light", night), nLamp = $(".n-lamp", night), nPost = $(".n-post", night);
-    var nFar = $(".n-l-far", night), nGlow = $(".n-l-glow", night), nDrop = $(".n-drop", night);
+    var nFar = $(".n-l-far", night), nGlow = $(".n-l-glow", night);
     var nNear = $(".n-l-near", night);
     var nLines = $$(".n-line", night).map(function (el) { return [el, parseFloat(el.style.getPropertyValue("--a")) || 0, parseFloat(el.style.getPropertyValue("--b")) || 2]; });
     var clamp01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
@@ -883,8 +1011,6 @@
       k = clamp01((p - .7) * 3.4); // the horizon light spreads out from the centre and brightens (one layer)
       nGlow.style.transform = "scaleX(" + k.toFixed(4) + ")";
       nGlow.style.opacity = clamp01((p - .72) * 3.6).toFixed(3);
-      k = clamp01((p - .84) * 6.25);
-      nDrop.style.transform = "translateY(" + (k * k * 150).toFixed(1) + "px) rotate(" + (k * 220).toFixed(1) + "deg)";
       // the payoff, with hysteresis: on at 0.92, off only below 0.86 (no flicker when resting near the threshold)
       if (!resolved && p >= .92) resolved = true; else if (resolved && p < .86) resolved = false;
       night.classList.toggle("resolved", resolved);
@@ -912,8 +1038,6 @@
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) {
         active = en[0].isIntersecting; if (active) onScroll();
-        // the lamp flickers once, the first time the story comes into view
-        if (active && !night.classList.contains("lit") && en[0].intersectionRatio > 0) setTimeout(function () { night.classList.add("lit"); }, 250);
       }, { rootMargin: "100px 0px", threshold: [0, .2] }).observe(night);
       // promote the moving layers one viewport before entry; release them after exit
       new IntersectionObserver(function (en) { night.classList.toggle("near", en[0].isIntersecting); }, { rootMargin: "50% 0px" }).observe(night);
@@ -932,166 +1056,10 @@
     new IntersectionObserver(function (en) { header.classList.toggle("scrolled", !en[0].isIntersecting); }).observe(sentinel);
   }
 
-  /* ---------- magnetic hover on primary buttons (precise pointers only) ---------- */
-  if (finePointer && !reduceMotion) {
-    $$(".btn-gold, .btn-wa, .nav .btn").forEach(function (b) {
-      b.addEventListener("pointermove", function (e) {
-        var r = b.getBoundingClientRect();
-        b.style.setProperty("--mx", ((e.clientX - r.left) / r.width - .5) * 8 + "px");
-        b.style.setProperty("--my", ((e.clientY - r.top) / r.height - .5) * 8 + "px");
-      });
-      b.addEventListener("pointerleave", function () { b.style.removeProperty("--mx"); b.style.removeProperty("--my"); });
-    });
-  }
-
-  /* ================= Build 4 effects. Transform/opacity only; every rAF loop stops when idle, off-screen or the tab is hidden ================= */
-  var loops = window.__bmLoops = {};
-  function loop(name, step) { // calls step(now) every frame until it returns false
-    if (loops[name]) return;
-    loops[name] = true;
-    requestAnimationFrame(function f(now) { if (document.hidden || step(now) === false) { delete loops[name]; return; } requestAnimationFrame(f); });
-  }
-  var heroEl = $(".hero"), heroOn = true;
-  if (heroEl && "IntersectionObserver" in window) new IntersectionObserver(function (en) { heroOn = en[0].isIntersecting; }).observe(heroEl);
-  // The CSS 3D carton needs ~15 compositor layers; drop them once the hero is well off screen (rebuilt a fifth of a screen before it returns)
+  /* Build 7: motion is limited to three moments: the street-light story (above), the carton closing on the order
+     confirmation (CSS), and a plain opacity fade as sections arrive (.reveal). No rAF loops remain. */
+  window.__bmLoops = {};
+  var heroEl = $(".hero");
+  // The CSS 3D carton needs ~15 compositor layers; drop them once the hero is well off screen
   if (heroEl && "IntersectionObserver" in window && $("#boxStage")) new IntersectionObserver(function (en) { $("#boxStage").classList.toggle("box-off", !en[0].isIntersecting); }, { rootMargin: "20% 0px" }).observe(heroEl);
-
-  /* 1. the carton: pointer tilt (desktop), scroll tilt (phones, no gyroscope), drag/swipe spin with inertia and a spring back */
-  var box = $("#box3d"), stage = $("#boxStage");
-  if (box && stage && !reduceMotion) {
-    var cur = { x: 0, y: 0 }, tgt = { x: 0, y: 0 }, spin = 0, vel = 0, drag = null, SPIN = 40; // ±40° drag (tested: no corner leaves the panel)
-    var boxStep = function () {
-      cur.x += (tgt.x - cur.x) * .09; cur.y += (tgt.y - cur.y) * .09;
-      if (!drag) { vel += -spin * .05; vel *= .87; spin = Math.max(-SPIN, Math.min(SPIN, spin + vel)); }
-      box.style.transform = "rotateX(" + (cur.x - 13).toFixed(2) + "deg) rotateY(" + (cur.y + spin - 15).toFixed(2) + "deg)";
-      return !!drag || Math.abs(tgt.x - cur.x) + Math.abs(tgt.y - cur.y) + Math.abs(spin) + Math.abs(vel) > .03;
-    };
-    var kick = function () { if (heroOn) loop("box", boxStep); };
-    var clamp1 = function (v) { return Math.max(-1, Math.min(1, v)); };
-    if (finePointer && !mqMobile.matches) {
-      heroEl.addEventListener("pointermove", function (e) {
-        var r = stage.getBoundingClientRect();
-        tgt.y = clamp1((e.clientX - r.left - r.width / 2) / r.width) * 12;
-        tgt.x = -clamp1((e.clientY - r.top - r.height / 2) / r.height) * 9;
-        kick();
-      });
-      heroEl.addEventListener("pointerleave", function () { tgt.x = tgt.y = 0; kick(); });
-    } else addEventListener("scroll", function () {
-      if (!heroOn) return;
-      var t = Math.min(1, scrollY / (heroEl.offsetHeight || 1));
-      tgt.x = t * 10; tgt.y = -t * 10; kick();
-    }, { passive: true });
-    stage.addEventListener("pointerdown", function (e) { drag = { last: e.clientX }; vel = 0; kick(); });
-    addEventListener("pointermove", function (e) { if (!drag) return; var dx = e.clientX - drag.last; drag.last = e.clientX; spin = Math.max(-SPIN, Math.min(SPIN, spin + dx * .5)); vel = dx * .5; }, { passive: true });
-    var endDrag = function () { if (drag) { drag = null; kick(); } };
-    addEventListener("pointerup", endDrag); addEventListener("pointercancel", endDrag);
-    stage.addEventListener("keydown", function (e) {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      e.preventDefault(); vel += e.key === "ArrowLeft" ? -10 : 10; kick();
-    });
-  }
-  idle(function () {
-  /* 3. night: fireflies drifting in the lamp light and a few twinkling stars (one small canvas, only while the story is on screen) */
-  var fxc = $(".n-fx");
-  if (fxc && night && !reduceMotion && fxc.getContext && "IntersectionObserver" in window) {
-    var g2 = fxc.getContext("2d"), FW = 0, FH = 0, flies = [], twinkle = [], nightOn = false;
-    var dot = document.createElement("canvas"), dg; dot.width = dot.height = 12; dg = dot.getContext("2d"); // one soft-dot sprite
-    var grd = dg.createRadialGradient(6, 6, 0, 6, 6, 6); grd.addColorStop(0, "rgba(255,206,130,1)"); grd.addColorStop(.35, "rgba(255,196,107,.75)"); grd.addColorStop(1, "rgba(255,196,107,0)");
-    dg.fillStyle = grd; dg.fillRect(0, 0, 12, 12); window.__bmFlies = function () { return flies; };
-    var sizeFx = function () {
-      var s = fxc.getBoundingClientRect(), b = $(".n-bulb").getBoundingClientRect();
-      FW = fxc.width = Math.round(s.width); FH = fxc.height = Math.round(s.height);
-      var lx = b.left - s.left, ly = b.top - s.top, i, k, x, y, pad = 44;
-      var txt = $$(".night .n-line").map(function (e) { var r = e.getBoundingClientRect(); return [r.left - s.left - pad, r.top - s.top - pad, r.right - s.left + pad, r.bottom - s.top + pad]; });
-      var inText = function (x, y) { return txt.some(function (r) { return x > r[0] && x < r[2] && y > r[1] && y < r[3]; }); };
-      flies = []; twinkle = [];
-      for (k = 0; k < 400 && flies.length < 5; k++) { // in the lamp light, never over the words
-        x = lx + 10 + Math.random() * Math.min(FW * .8, 760); y = ly + 40 + Math.random() * FH * .62;
-        if (x > 8 && x < FW - 8 && y < FH - 40 && !inText(x, y)) flies.push({ x: x, y: y, a: Math.random() * 6.28, s: .3 + Math.random() * .4 });
-      }
-      for (i = 0; i < 6; i++) twinkle.push({ x: Math.random() * FW, y: Math.random() * FH * .4, a: Math.random() * 6.28 });
-    };
-    var drawFx = function (now) {
-      if (!nightOn) { g2.clearRect(0, 0, FW, FH); return false; }
-      var t = now / 1000, i, f, x, y, al;
-      g2.clearRect(0, 0, FW, FH);
-      for (i = 0; i < flies.length; i++) {
-        f = flies[i]; x = f.x + Math.sin(t * f.s + f.a) * 26; y = f.y + Math.cos(t * f.s * .8 + f.a) * 18; al = .45 + .45 * Math.sin(t * 1.7 + f.a);
-        g2.globalAlpha = al; g2.drawImage(dot, x - 6, y - 6);
-      }
-      g2.fillStyle = "#E8E4D8";
-      for (i = 0; i < twinkle.length; i++) { f = twinkle[i]; g2.globalAlpha = .2 + .6 * (.5 + .5 * Math.sin(t * 1.3 + f.a)); g2.fillRect(f.x, f.y, 1.8, 1.8); }
-      g2.globalAlpha = 1;
-    };
-    var fxTimer = 0;
-    new IntersectionObserver(function (en) {
-      nightOn = en[0].isIntersecting; clearTimeout(fxTimer);
-      if (nightOn) fxTimer = setTimeout(function () { idle(function () { if (nightOn) { if (!FW) sizeFx(); loop("night", drawFx); } }); }, 300);
-    }).observe(night);
-    addEventListener("resize", function () { FW = 0; if (nightOn) sizeFx(); }, { passive: true });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && nightOn) loop("night", drawFx); });
-  }
-
-  /* 2. the mango journey, part two: it falls into the little carton beside "Build your box" as you scroll in */
-  var dropM = $(".drop-m"), orderH = $(".order-title");
-  if (dropM && orderH && !reduceMotion && "IntersectionObserver" in window) {
-    var dropOn = false, dTick = false, orderSec = $("#order");
-    var dropH = function () { var b = dropM.parentNode.getBoundingClientRect(); return Math.max(40, b.top - orderSec.getBoundingClientRect().top - 24); };
-    var dropUpd = function () {
-      dTick = false;
-      var vh = innerHeight, p = Math.max(0, Math.min(1, (vh * .95 - orderH.getBoundingClientRect().top) / (vh * .6)));
-      // phones: a longer fall from above; desktop: only from the top of the order band, so it never crosses the calendar
-      var y = mqMobile.matches ? (-90 + 60 * p + 30 * p * p) * vh / 100 : -dropH() * (1 - p * p);
-      dropM.style.transform = "translate3d(0," + y.toFixed(1) + "px,0) rotate(" + ((1 - p) * -260).toFixed(1) + "deg)";
-      dropM.style.opacity = Math.min(1, p * 10).toFixed(2);
-    };
-    new IntersectionObserver(function (en) { dropOn = en[0].isIntersecting; if (dropOn) dropUpd(); }, { rootMargin: "0px 0px 25% 0px" }).observe(orderH);
-    addEventListener("scroll", function () { if (dropOn && !dTick) { dTick = true; requestAnimationFrame(dropUpd); } }, { passive: true });
-    dropUpd();
-  }
-
-  /* 5. variety panels: the mango lifts on hover (CSS); a tap pulse on touch */
-  if (!reduceMotion && !finePointer) $$(".v-card").forEach(function (c) {
-    c.addEventListener("click", function (e) {
-      if (e.target.closest("button, a")) return;
-      c.classList.remove("tap"); void c.offsetWidth; c.classList.add("tap");
-    });
-  });
-
-  /* 7. colour bands wipe in as they arrive */
-  if (!reduceMotion && "IntersectionObserver" in window) {
-    var wo = new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("wiped"); wo.unobserve(e.target); } }); }, { rootMargin: "0px 0px 30% 0px" });
-    $$(".wipe").forEach(function (sct) { wo.observe(sct); });
-  }
-
-  });
-
-  /* 6. order confirmation: a short burst of mango leaves and a few mangoes (canvas, ~1.2 s, then removed) */
-  function burst(el) {
-    if (reduceMotion || !el || !el.getBoundingClientRect().width) return;
-    var c = document.createElement("canvas"), g = c.getContext && c.getContext("2d");
-    if (!g) return;
-    c.className = "burst"; c.setAttribute("aria-hidden", "true");
-    var r = el.getBoundingClientRect(); // the canvas is the art card itself, so leaves never cover the header or heading
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); el.appendChild(c); g.scale(dpr, dpr);
-    var ox = r.width / 2, oy = r.height * .5, ps = [], t0 = performance.now(), i;
-    var done = function () { if (c.parentNode) c.parentNode.removeChild(c); };
-    setTimeout(done, 1600);
-    for (i = 0; i < 30; i++) {
-      var a = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = 3 + Math.random() * 4.5;
-      ps.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.3, vr: (Math.random() - .5) * .3, m: i % 5 === 0, c: i % 2 ? "#0B6E3F" : "#1E9E5A" });
-    }
-    loop("burst", function (now) {
-      var k = (now - t0) / 1200;
-      g.clearRect(0, 0, r.width, r.height);
-      if (k >= 1) { done(); return false; }
-      g.globalAlpha = k > .7 ? (1 - k) / .3 : 1;
-      ps.forEach(function (p) {
-        p.vy += .2; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.m ? "#FFB21A" : p.c;
-        g.beginPath(); if (p.m) g.ellipse(0, 0, 6, 8, 0, 0, 6.283); else g.ellipse(0, 0, 9, 3.6, 0, 0, 6.283); g.fill(); g.restore();
-      });
-    });
-  }
 })();

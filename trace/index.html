@@ -15,6 +15,7 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin data-latin-font data-subset="../assets/fonts/subset.json">
   <link rel="preload" href="../assets/fonts/anek-devanagari.woff2" as="font" type="font/woff2" crossorigin data-hindi-font>
+  <link rel="preload" href="../assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin data-serif-font>
   <link rel="stylesheet" href="../styles.css">
   <style>
     .tr { max-width: 640px; margin: 0 auto; padding: 2.2rem 1.25rem 3rem; }
@@ -136,9 +137,9 @@
         '<div class="tr-label"><p class="tl-v">' + esc(b.variety || "Malihabadi mangoes") + '</p><dl>' +
         (b.packDate ? '<div><dt>Packed on</dt><dd>' + esc(dm(b.packDate)) + '</dd></div>' : "") +
         '<div><dt>' + (b.type === "tree" ? "Tree tag" : "Batch") + '</dt><dd>' + esc(id) + '</dd></div></dl>' +
-        '<p class="tl-f">Packed in Malihabad' + (b.example ? " · sample" : "") + '</p></div></div>';
+        '<p class="tl-f">Packed in Malihabad' + (b.example ? " · example" : "") + '</p></div></div>';
       out.innerHTML = cert + '<div class="tr-card">' +
-        (b.example ? '<div class="tr-sample">Sample entry: this is template data, not a real harvest yet.</div>' : "") +
+        (b.example ? '<div class="tr-sample">Example entry: this shows what a batch page looks like. Real batches appear here from the first harvest.</div>' : "") +
         '<div class="tr-id">' + (b.type === "tree" ? "Tree" : "Batch") + " " + esc(id) + "</div>" +
         '<div class="tr-var">' + esc(b.variety || "Malihabadi mangoes") + "</div>" +
         '<dl class="tr-dl">' + rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl></div>";

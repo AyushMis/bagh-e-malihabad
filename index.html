@@ -25,8 +25,9 @@
        If you add new characters or Hindi words, regenerate the subsets: see README → Fonts. -->
   <link rel="preload" href="assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin data-latin-font data-subset="assets/fonts/subset.json">
   <link rel="preload" href="assets/fonts/anek-devanagari.woff2" as="font" type="font/woff2" crossorigin data-hindi-font>
+  <link rel="preload" href="assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin data-serif-font>
   <link rel="stylesheet" href="styles.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <script>document.documentElement.classList.add("js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("stage"); /* the night story lays out staged from the first paint: no shift when app.js arrives */</script>
   <script src="config.js"></script>
   <!-- Developer notes stay hidden (CSS) unless previewMode is on AND the URL has ?dev. Runs before first paint. -->
   <script>(function () { try { if (SITE_CONFIG.previewMode && /[?&]dev\b/.test(location.search)) document.documentElement.classList.add("dev"); } catch (e) {} })();</script>
@@ -71,14 +72,6 @@
   </defs>
 </svg>
 
-<div class="preview-banner" id="previewBanner" hidden role="note">
-  <span><b>Preview</b> · prices, dates and stock are not final yet.</span>
-  <button type="button" class="preview-x" id="previewClose" aria-label="Dismiss preview notice">×</button>
-</div>
-<script>
-  /* Shown before first paint so the page doesn't jump (no layout shift). */
-  (function () { try { if (window.SITE_CONFIG && SITE_CONFIG.previewMode && !sessionStorage.getItem("bm-preview-x")) document.getElementById("previewBanner").hidden = false; } catch (e) {} })();
-</script>
 
 <header class="site-header" id="top">
   <div class="wrap header-inner">
@@ -100,7 +93,7 @@
         <li><a href="#adopt">Adopt a tree</a></li>
         <li><a href="#gifting">Gifting</a></li>
         <li><a href="#faq">FAQ</a></li>
-        <li><a class="btn btn-sm btn-gold" href="#order">Pre-order</a></li>
+        <li><a class="btn btn-sm btn-gold" href="#order" data-order-label>Reserve</a></li>
       </ul>
     </nav>
   </div>
@@ -113,23 +106,23 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="hero-kicker">Malihabad, 25–30 km from Lucknow</p>
-        <h1 class="hero-title"><span class="ln" style="--i:0"><span>Malihabadi Dasheri,</span></span> <span class="ln" style="--i:1"><span><em class="hl">picked to order</em></span></span> <span class="ln" style="--i:2"><span>from our family orchard.</span></span></h1>
-        <p class="lede">We pick for your delivery date, let the fruit ripen without calcium carbide or any ripening agent, and dispatch within about 24 hours of packing. Each 5 kg box carries its packing date and batch, so you can trace it back to the day it was picked.</p>
+        <h1 class="hero-title">Malihabadi Dasheri, picked to order from our family orchard.</h1>
+        <p class="lede">We pick for your delivery date and pack every box ourselves in Malihabad. Each box carries its packing date and batch, so you can trace it back to the day it was picked.</p>
         <div class="hero-cta">
           <a class="btn btn-gold" href="#order" data-primary-cta>Build your box <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="#waitlist">Join the waitlist</a>
         </div>
-        <p class="season-label" data-season-status>Season 2027: join the waitlist.</p>
+        <!-- Static text = the "reserve" phase copy from app.js, so the JS swap changes nothing on screen (no layout shift). -->
+        <p class="season-label" data-season-status>Reservations for 2027 are open. Pay nothing until we confirm on WhatsApp.</p>
       </div>
       <figure class="hero-art" data-img="hero" data-img-alt="A mango tree heavy with fruit in our Malihabad orchard, early morning">
         <div class="hero-panel" id="heroPanel">
           <svg class="hero-bg" viewBox="0 0 440 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-            <use href="#tree" x="196" y="18" width="300" height="230" color="#F29E0C" style="--trunk:#F29E0C;--wash:#F29E0C;--fruit:#E8900A;--stalk:#E8900A"/>
-            <rect x="-200" y="352" width="840" height="60" fill="#F29E0C"/>
+            <use href="#tree" x="196" y="18" width="300" height="230" color="#E2D8C4" style="--trunk:#D6CAB2;--wash:#E2D8C4;--fruit:#D9C9A8;--stalk:#D6CAB2"/>
+            <rect x="-200" y="352" width="840" height="60" fill="#E7DECC"/>
           </svg>
           <div class="b-shadow" aria-hidden="true"></div>
-          <!-- Our 5 kg carton in CSS 3D. Static and open without JS or with reduced motion; drag, pointer and scroll tilt it. -->
-          <div class="box-stage" id="boxStage" role="group" aria-roledescription="3D box" tabindex="0" aria-label="Our 5 kg kraft carton, open, with four Dasheri mangoes. The label shows Malihabadi Dasheri, net weight 5 kg, packed on 02 / 06, batch D27-0602-A (an example). Drag or use the arrow keys to turn it.">
+          <!-- Our 5 kg carton in CSS 3D, open and still (Build 7: no tilt, drag or entrance animation). -->
+          <div class="box-stage" id="boxStage" role="img" aria-label="Our 5 kg kraft carton, open, with four Dasheri mangoes. The label shows Malihabadi Dasheri, net weight 5 kg, packed on 02 / 06, batch D27-0602-A (an example).">
             <div class="box3d" id="box3d" aria-hidden="true">
               <div class="bf bf-floor"></div>
               <div class="bf bf-back"><i class="flap flap-b"></i></div>
@@ -146,27 +139,21 @@
                 <svg viewBox="0 0 320 170">
                   <use href="#carton-face" width="320" height="170"/>
                   <g class="lbl-vals" transform="translate(196 42) rotate(-1.5)"><text x="53" y="74" class="cl cl-lv">02 / 06</text><text x="39" y="87" class="cl cl-lv">D27-0602-A</text></g>
-                  <g class="hero-note" transform="translate(-60 -207)">
-                    <text x="236" y="326" class="cl cl-pen" text-anchor="end">packing date</text><text x="236" y="341" class="cl cl-pen" text-anchor="end">goes here</text>
-                    <path class="pen pen-hero" pathLength="1" d="M240 337C248 337 254 333 259 326M252 325C255 325 258 325 260 325C260 328 260 330 259 333"/>
-                  </g>
                 </svg>
               </div>
             </div>
           </div>
         </div>
-        <figcaption class="art-cap">Example label. Every box carries its net weight, packing date and batch. <a href="trace/?b=D27-0602-A">Trace sample batch D27-0602-A →</a></figcaption>
-        <figcaption class="photo-note dev-note">Illustration placeholder. Add a real orchard photo in config.js → images.hero.</figcaption>
+        <figcaption class="art-cap">Example label. Every box carries its net weight, packing date and batch. <a href="trace/?b=D27-0602-A">See batch D27-0602-A →</a></figcaption>
       </figure>
     </div>
     <div class="wrap">
       <ul class="promise-list" aria-label="Our promises">
-        <li><b>Picked for your delivery date</b><span><span data-orchard-claim data-orchard-partner="From our orchard and partner orchards">From one family orchard</span>, not from a cold store</span></li>
-        <li class="has-tick"><b>Ripened without calcium carbide<svg class="pen pen-tick" viewBox="0 0 40 30" aria-hidden="true" focusable="false"><path pathLength="1" d="M4 16C8 19 11 23 14 27C19 17 27 9 37 3"/></svg></b><span>Or any other ripening agent, ever</span></li>
+        <li><b>Picked for your date</b><span><span data-orchard-claim data-orchard-partner="From our orchard and partner orchards">From one family orchard</span>, not from a cold store</span></li>
+        <li><b>No carbide</b><span>Ripened without calcium carbide</span></li>
         <li><b>Packed by us in Malihabad</b><span>No mandi or trader in between</span></li>
-        <li><b>Net weight printed</b><span>Damage <a href="policies.html#damage">replaced or refunded</a></span></li>
       </ul>
-      <p class="bagh-week" id="baghWeek" hidden><span class="bw-label">This week in the bagh</span> <time id="baghDate"></time> <span id="baghText"></span> <span class="bw-sample" id="baghSample" hidden>Sample update</span></p>
+      <p class="bagh-week" id="baghWeek" hidden><span class="bw-label">This week in the bagh</span> <time id="baghDate"></time> <span id="baghText"></span></p>
     </div>
   </section>
 
@@ -175,14 +162,12 @@
     <div class="night-stage">
       <svg class="n-stars" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false"><g fill="#E8E4D8"><circle cx="294" cy="51" r="1.6"/><circle cx="420" cy="140" r="1.2"/><circle cx="949" cy="90" r="1.4"/><circle cx="1100" cy="40" r="1.2"/><circle cx="640" cy="60" r="1.6"/><circle cx="780" cy="160" r="1"/><circle cx="1010" cy="200" r="1.2"/><circle cx="560" cy="230" r="1"/><circle cx="860" cy="30" r="1"/><circle cx="1160" cy="150" r="1.4"/><circle cx="350" cy="260" r="1"/><circle cx="700" cy="300" r="1.2"/></g></svg>
       <div class="n-light" aria-hidden="true"></div>
-      <canvas class="n-fx" aria-hidden="true"></canvas>
       <div class="n-post" aria-hidden="true"></div>
       <svg class="n-lamp" viewBox="0 0 90 60" aria-hidden="true" focusable="false"><path d="M8 60V26C8 12 20 6 40 6H56" stroke="#2B3445" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M50 6H90L82 22H58Z" fill="#2B3445"/><ellipse class="n-bulb" cx="70" cy="23" rx="10" ry="3.5" fill="#FFD9A0"/></svg>
       <div class="n-ground" aria-hidden="true">
         <svg class="n-layer n-l-glow" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" focusable="false"><defs><linearGradient id="nGlow" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFB347" stop-opacity=".35"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></linearGradient></defs><rect y="186" width="1200" height="40" fill="url(#nGlow)"/><rect y="223" width="1200" height="3" fill="#FFB347"/></svg>
         <svg class="n-layer n-l-far" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" focusable="false"><rect class="n-back" width="1200" height="240" fill="#0F1424" fill-opacity=".004"/><g color="#14263A" style="--trunk:#14263A;--wash:#1E3046;--fruit:#14263A;--stalk:#14263A"><use href="#tree" x="90" y="70" width="190" height="146"/><use href="#tree" x="470" y="58" width="210" height="161" transform="translate(1150 0) scale(-1 1)"/><use href="#tree" x="900" y="74" width="180" height="138"/></g></svg>
         <svg class="n-layer n-l-near" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" focusable="false"><rect class="n-back" width="1200" height="240" fill="#0F1424" fill-opacity=".004"/><g color="#10302A" style="--trunk:#0B221E;--wash:#C9C3B3;--fruit:#3B4A2A;--stalk:#0B221E"><use href="#tree" x="-70" y="16" width="285" height="218" transform="rotate(-2 72 228)"/></g><g color="#10302A" style="--trunk:#0B221E;--wash:#C9C3B3;--fruit:#3B4A2A;--stalk:#0B221E"><use href="#tree" x="150" y="-14" width="325" height="249" transform="translate(462 0) scale(-1 1) rotate(1.5 231 228)"/></g><g color="#0E2A25" style="--trunk:#0B221E;--wash:#C9C3B3;--fruit:#3B4A2A;--stalk:#0B221E"><use href="#tree" x="360" y="44" width="246" height="188" transform="rotate(2.5 483 228)"/></g><g color="#10302A" style="--trunk:#0B221E;--wash:#C9C3B3;--fruit:#3B4A2A;--stalk:#0B221E"><use href="#tree" x="640" y="6" width="296" height="227" transform="rotate(-1 788 228)"/></g><g color="#0E2A25" style="--trunk:#0B221E;--wash:#C9C3B3;--fruit:#3B4A2A;--stalk:#0B221E"><use href="#tree" x="985" y="30" width="262" height="201" transform="translate(2232 0) scale(-1 1) rotate(-2.5 1116 228)"/></g></svg>
-        <svg class="n-layer n-l-drop" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" focusable="false"><g class="n-drop"><use href="#m-dasheri" x="757" y="156" width="18" height="23"/></g></svg>
         <svg class="n-layer n-l-base" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" focusable="false"><rect y="226" width="1200" height="14" fill="#0A1A18"/></svg>
       </div>
       <div class="wrap night-copy">
@@ -202,12 +187,7 @@
     <div class="wrap coda-grid">
       <div class="coda-copy reveal">
         <p class="coda-text">Malihabad is the heart of the Dasheri belt, and its Dasheri carries a Geographical Indication tag. Like most orchards here, ours usually sold its crop to a contractor, and on to distant mandis. This season we are selling part of our own harvest directly to families.</p>
-        <dl class="facts">
-          <div><dt>km from Lucknow</dt><dd>25–30</dd></div>
-          <div><dt>varieties on our trees</dt><dd data-fact="varieties">5</dd></div>
-          <div><dt>trees open for adoption</dt><dd data-fact="trees">10</dd></div>
-          <div><dt>hours, packing to dispatch</dt><dd>~24</dd></div>
-        </dl>
+        <p class="coda-text">We are 25–30 km from Lucknow. This year we have opened <span data-fact="trees">10</span> trees for adoption.</p>
       </div>
       <!-- Family words. If a photo/scan of the family's own handwritten note is added (config.js → images.handwrittenNote), it replaces this card. -->
       <figure class="quote-card reveal" data-img="handwrittenNote" data-img-alt="A note from the family: We would rather sell fewer mangoes and stand behind every single one.">
@@ -223,11 +203,12 @@
   <section class="section varieties" id="varieties">
     <div class="wrap">
       <header class="section-head reveal">
-        <p class="label-bi"><span lang="hi">हमारे आम</span> Varieties</p>
-        <h2>Three mangoes in our boxes, in the order they ripen.</h2>
+        <p class="label">Varieties</p>
+        <h2>Dasheri first. Then Langra. Chausa last.</h2>
         <p>Dasheri opens the season in late May, Langra follows in late June, and Chausa closes it in July. The weather moves the exact days.</p>
       </header>
     </div>
+    <div class="wrap"><figure class="v-photo" data-img="varieties" data-img-optional data-img-alt="Dasheri, Langra and Chausa from our orchard, labelled by hand" hidden></figure></div>
     <div class="variety-grid" id="varietyGrid"><!-- rendered from config.js --></div>
     <div class="wrap">
       <div class="variety-minor" id="varietyMinor"><!-- orchard-only varieties --></div>
@@ -252,9 +233,10 @@
   <section class="section order" id="order">
     <div class="wrap">
       <header class="section-head order-head reveal">
-        <p class="label-bi"><span lang="hi">अपनी पेटी</span> Pre-order</p>
-        <h2 class="order-title">Build your box.<span class="drop-box" aria-hidden="true"><span class="drop-m"><svg viewBox="0 0 120 150"><use href="#m-dasheri"/></svg></span><svg class="drop-front" viewBox="0 0 60 40"><path d="M3 6H57L54 40H6Z" fill="#C8925A"/><path d="M3 6H57V11H3Z" fill="#B5804B"/><path d="M3 6L-6 -3M57 6L66 -3" stroke="#D9A56E" stroke-width="5" stroke-linecap="round"/></svg></span></h2>
-        <p data-order-status>Pre-orders for the 2027 season. Boxes are limited by what our trees give.</p>
+        <p class="label-bi"><span lang="hi">अपनी पेटी</span> <span data-order-label>Reserve</span></p>
+        <h2 class="order-title">Build your box.</h2>
+        <p class="preview-line" id="previewLine">2027 prices are provisional. We confirm your final price on WhatsApp before you pay.</p>
+        <p data-order-status>Reservations for Season 2027 are open. Reserve now, pay nothing yet. We'll confirm your price and dispatch week on WhatsApp before you pay. Boxes are limited by what our trees give.</p>
         <ol class="steps" aria-label="How ordering works">
           <li><b>1</b> Choose your city and boxes</li>
           <li><b>2</b> Send the order to us on WhatsApp</li>
@@ -270,7 +252,10 @@
         <p class="hint city-transit" id="cityTransit">Choose your city to see delivered prices.</p>
       </div>
 
-      <form class="order-form" id="orderForm" novalidate>
+      <!-- action/onsubmit: before app.js loads, pressing Enter must never submit a GET request (that would put the name and phone in the URL). -->
+      <p class="last-order" id="lastOrder" hidden></p>
+      <p class="order-closed" id="orderClosed" hidden></p>
+      <form class="order-form" id="orderForm" method="post" action="javascript:void 0" onsubmit="return false" novalidate>
         <div class="order-main">
           <fieldset class="products">
             <legend>Choose boxes</legend>
@@ -280,33 +265,62 @@
           <fieldset class="details">
             <legend>Delivery details</legend>
             <div class="field">
-              <label for="f-name">Full name</label>
-              <input id="f-name" name="name" autocomplete="name" required>
+              <label for="f-name">Your name</label>
+              <input id="f-name" name="name" autocomplete="name" required aria-describedby="f-name-msg">
+              <p class="field-msg" id="f-name-msg"></p>
             </div>
             <div class="field">
-              <label for="f-phone">Mobile (WhatsApp)</label>
-              <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ \-]{10,15}">
+              <label for="f-phone">Your WhatsApp number</label>
+              <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="f-phone-hint f-phone-msg">
+              <p class="hint" id="f-phone-hint">10-digit mobile. Shared only with the courier.</p>
+              <p class="field-msg" id="f-phone-msg"></p>
             </div>
             <div class="field city-field" id="cityField">
               <p class="city-set" id="citySet" hidden>City: <b id="citySetName"></b> · <button type="button" class="linkish" id="cityChange">change</button></p>
               <div class="city-select" id="citySelect">
                 <label for="f-city">City</label>
-                <select id="f-city" name="city" required><option value="">Select your city</option></select>
+                <select id="f-city" name="city" required aria-describedby="f-city-msg"><option value="">Select your city</option></select>
               </div>
               <p class="hint" id="cityHint"></p>
+              <p class="field-msg" id="f-city-msg"></p>
             </div>
             <div class="field">
-              <label for="f-address">Delivery address</label>
-              <textarea id="f-address" name="address" rows="3" autocomplete="street-address" required></textarea>
+              <label class="checkline"><input type="checkbox" name="gift" id="f-gift"> <span>This is a gift (we'll add a handwritten card)</span></label>
+            </div>
+            <div class="gift-fields" id="giftNoteWrap" hidden>
+              <div class="field">
+                <label for="f-rname">Recipient's name</label>
+                <input id="f-rname" name="rname" autocomplete="off" aria-describedby="f-rname-msg">
+                <p class="field-msg" id="f-rname-msg"></p>
+              </div>
+              <div class="field">
+                <label for="f-rphone">Recipient's mobile (for the courier)</label>
+                <input id="f-rphone" name="rphone" type="tel" inputmode="tel" autocomplete="off" aria-describedby="f-rphone-msg">
+                <p class="field-msg" id="f-rphone-msg"></p>
+              </div>
+              <div class="field">
+                <label for="f-giftnote">Card message <span class="opt">(optional)</span></label>
+                <textarea id="f-giftnote" name="giftnote" rows="2" maxlength="200" aria-describedby="f-giftnote-count"></textarea>
+                <p class="hint counter" id="f-giftnote-count" aria-live="polite">0 / 200</p>
+              </div>
+              <div class="field">
+                <label class="checkline"><input type="checkbox" name="hideprices" id="f-hideprices" checked> <span>Hide prices from the recipient</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-address" id="f-address-label">Delivery address</label>
+              <textarea id="f-address" name="address" rows="3" autocomplete="street-address" required placeholder="House/flat no., building, street, landmark" aria-describedby="f-address-msg"></textarea>
+              <p class="field-msg" id="f-address-msg"></p>
             </div>
             <div class="field-row">
               <div class="field">
                 <label for="f-pin">PIN code</label>
-                <input id="f-pin" name="pin" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6" required>
+                <input id="f-pin" name="pin" inputmode="numeric" autocomplete="postal-code" maxlength="6" required aria-describedby="f-pin-msg">
+                <p class="field-msg" id="f-pin-msg"></p>
               </div>
-              <div class="field">
+              <div class="field" id="weekField">
                 <label for="f-week">Preferred delivery</label>
-                <select id="f-week" name="week">
+                <select id="f-week" name="week" aria-describedby="f-week-hint">
                   <option>Earliest available</option>
                   <option>First week of June</option>
                   <option>Second week of June</option>
@@ -314,14 +328,8 @@
                   <option>Last week of June</option>
                   <option>July</option>
                 </select>
+                <p class="hint" id="f-week-hint">We confirm the exact date about a week before harvest.</p>
               </div>
-            </div>
-            <div class="field">
-              <label class="checkline"><input type="checkbox" name="gift" id="f-gift"> <span>This is a gift (we'll add a handwritten card)</span></label>
-            </div>
-            <div class="field" id="giftNoteWrap" hidden>
-              <label for="f-giftnote">Card message</label>
-              <textarea id="f-giftnote" name="giftnote" rows="2" maxlength="200"></textarea>
             </div>
             <details class="field ref-field" id="refField">
               <summary>Have a referral code?</summary>
@@ -343,14 +351,14 @@
             <dl class="totals">
               <div><dt>Boxes</dt><dd id="sumBoxes">₹0</dd></div>
               <div><dt>Delivery</dt><dd id="sumDelivery">-</dd></div>
-              <div class="grand"><dt>Total</dt><dd id="sumTotal">₹0</dd></div>
+              <div class="grand"><dt>Total</dt><dd id="sumTotal" aria-live="polite">₹0</dd></div>
             </dl>
             <p class="form-error" id="formError" role="alert" hidden></p>
             <button type="submit" form="orderForm" class="btn btn-wa btn-block" id="sendBtn">
               <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
               Send order on WhatsApp
             </button>
-            <p class="fine">Nothing is charged here. Your order opens as a WhatsApp message you can review. You pay only after we confirm.</p>
+            <p class="fine" id="sendFine">Nothing is charged here. This sends a free reservation on WhatsApp. You pay only after we confirm the price and dispatch week.</p>
           </div>
         </aside>
       </form>
@@ -377,22 +385,36 @@
           </svg>
         </div>
         <div class="pay-copy">
-          <p class="sent-line">Sent to the orchard</p>
-          <h3>Got it. We'll check what's ripening and confirm on WhatsApp.</h3>
+          <p class="sent-line">One last step</p>
+          <h3>Press Send in WhatsApp. We only receive your order once you do.</h3>
+          <div class="desk-send" id="deskSend" hidden>
+            <div class="desk-qr" id="deskQr" role="img" aria-label="QR code that opens WhatsApp on your phone with your order typed out"></div>
+            <div class="desk-send-copy">
+              <p class="desk-send-title">Scan to send from your phone</p>
+              <p class="desk-send-text">Point your phone camera at the code. WhatsApp opens with your order typed out; press Send.</p>
+              <div class="desk-send-actions">
+                <a class="btn btn-sm btn-wa" id="deskWeb" href="#order" target="_blank" rel="noopener">Open WhatsApp Web</a>
+                <button type="button" class="btn btn-sm btn-ghost" id="deskCopy">Copy order text</button>
+              </div>
+              <p class="fine">Or paste it into WhatsApp to <span data-phone>our number</span>, or email it to <span data-email>us</span>.</p>
+            </div>
+          </div>
+          <p class="wa-again"><a class="btn btn-sm btn-wa" id="waFallback" href="#order" target="_blank" rel="noopener">Open WhatsApp again</a></p>
           <p class="ref-line">Your reference, also printed on the label: <span id="orderRef" class="ref">-</span> <button type="button" class="btn btn-sm btn-ghost" id="copyRef">Copy reference</button></p>
           <ol class="progress" aria-label="What happens next">
-            <li class="done"><b>Sent</b><span>Your order message is ready in WhatsApp</span></li>
-            <li><b>We confirm</b><span>Availability and dispatch date, usually within a few hours</span></li>
-            <li><b>You pay</b><span>Only after we confirm, using the details we send on WhatsApp</span></li>
+            <li class="current"><b>Press Send</b><span>Your order is typed out in WhatsApp. Tap Send.</span></li>
+            <li><b>We confirm</b><span id="stepConfirm">Your reservation now, then the final price and dispatch week on WhatsApp before you pay</span></li>
+            <li><b>You pay</b><span id="stepPay">In full, only after that confirmation. Cancel up to 7 days before dispatch for a full refund.</span></li>
           </ol>
-          <p id="payInstruction">We will confirm availability and your dispatch date on WhatsApp, usually within a few hours.</p>
-          <p class="pay-note" id="payNote">We’ll confirm availability and share payment details on WhatsApp. Pay only after we confirm.</p>
-          <p class="scam-note">We only ask for payment from our WhatsApp number <b data-phone>shown on this page</b>, after confirming your order. We never ask for OTPs, PINs or card details. If anyone else asks you to pay, don’t, and tell us.</p>
           <div class="pay-actions">
-            <a class="btn btn-sm btn-ghost" id="icsLink" href="#payPanel" download="bagh-e-malihabad-dispatch.ics">Add the expected dispatch week to my calendar</a>
+            <button type="button" class="btn btn-sm btn-ghost" id="editOrder">Edit and resend</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="newOrder">Start a new order</button>
           </div>
+          <p class="pay-note" id="noReply">No reply from us within 3 hours (9 am to 9 pm)? Your message probably didn't go. Tap ‘Open WhatsApp again’ or message <b data-phone>our number</b> with your reference.</p>
+          <p class="pay-note" id="payNote">We reply from <b data-phone>our WhatsApp number</b> within 3 hours, 9 am to 9 pm. Messages after 9 pm are answered by 10 am.</p>
+          <p class="scam-note">We only ask for payment from our WhatsApp number <b data-phone>shown on this page</b>, after confirming your order. We never ask for OTPs, PINs or card details. If anyone else asks you to pay, don’t, and tell us.</p>
+          <p class="fine"><a id="icsLink" href="#payPanel" download="bagh-e-malihabad-dispatch.ics">Add the expected dispatch week to my calendar</a></p>
           <p class="fine" id="refShare"></p>
-          <p class="fine">WhatsApp didn't open? <a id="waFallback" href="#order" target="_blank" rel="noopener">Tap here</a><span id="phoneWrap" hidden> or message us at <span data-phone></span></span>.</p>
         </div>
       </div>
     </div>
@@ -403,8 +425,8 @@
     <div class="wrap">
       <div class="adopt-layout">
         <header class="section-head reveal">
-          <p class="label-bi label-dark"><span lang="hi">अपना पेड़</span> Adopt a tree</p>
-          <h2>Own a season, not just a box.</h2>
+          <p class="label">Adopt a tree</p>
+          <h2>Adopt one of our Dasheri trees.</h2>
           <p>Adopt one of our Dasheri trees before it flowers. We tag it with your family's name and send you photos and videos from the orchard. In summer, its fruit comes to your door, with a guaranteed minimum weight.</p>
         </header>
         <figure class="adopt-art reveal" data-img="adopt" data-img-alt="An adopted mango tree with a family name tag in our orchard">
@@ -431,8 +453,8 @@
     <div class="wrap gift-grid">
       <div class="reveal">
         <header class="section-head gift-head">
-          <p class="label-bi"><span lang="hi">तोहफ़ा</span> Gifting</p>
-          <h2>Mango boxes for your team, clients or family.</h2>
+          <p class="label">Gifting</p>
+          <h2>Boxes for your team or your clients.</h2>
         </header>
         <p>We pack each box in Malihabad with a message card, dispatch city by city, and share one tracking sheet with you.</p>
         <ul class="plain-list">
@@ -448,8 +470,8 @@
       </div>
       <figure class="gift-art reveal" data-img="gifting" data-img-alt="A Bagh-e-Malihabad gift box with a handwritten card">
         <svg viewBox="0 0 440 340" role="img" aria-label="Our kraft carton with a mango-yellow gift sleeve and a message card">
-          <rect width="440" height="340" fill="#FFB21A"/>
-          <rect x="0" y="300" width="440" height="40" fill="#F29E0C"/>
+          <rect width="440" height="340" fill="#EFE8DA"/>
+          <rect x="0" y="300" width="440" height="40" fill="#E4DCCB"/>
           <rect x="60" y="113" width="320" height="14" rx="2" fill="#D9A56E"/>
           <use href="#carton-face" x="60" y="120" width="320" height="170"/>
           <g transform="translate(256 162) rotate(-1.5)"><text x="53" y="74" class="cl cl-lv">02 / 06</text><text x="39" y="87" class="cl cl-lv">D27-0602-A</text></g>
@@ -462,12 +484,12 @@
     </div>
   </section>
 
-  <!-- ============ WAITLIST: full-bleed mango band ============ -->
-  <section class="section waitlist wipe" id="waitlist">
+  <!-- ============ WAITLIST ============ -->
+  <section class="section waitlist" id="waitlist">
     <div class="wrap waitlist-inner reveal">
       <div>
-        <h2>Be first when the season opens.</h2>
-        <p>We'll message you when pre-orders and early-bird Adopt-a-Tree prices open. Never more than a few messages a month, and you can leave any time.</p>
+        <h2>Not ready yet? Leave your number.</h2>
+        <p>Not ready to choose boxes? Join the waitlist and we'll message you when pre-orders open. Early-bird Adopt-a-Tree prices too. Never more than a few messages a month, and you can leave any time.</p>
         <p class="eb-note" id="ebNote" hidden></p>
       </div>
       <div class="waitlist-cta">
@@ -481,7 +503,7 @@
   <section class="section faq" id="faq">
     <div class="wrap faq-grid">
       <header class="section-head reveal">
-        <h2>Questions, answered honestly.</h2>
+        <h2>Questions.</h2>
         <p>More answers (box sizes, visits, payments) are on our <a href="policies.html#more">policies page</a>.</p>
       </header>
       <div class="faq-list">
@@ -494,15 +516,17 @@
       <details><summary>Who grows your mangoes?</summary>
         <div class="faq-a"><p>Our family does: our late father built these orchards (<a href="#story">his story</a>), and we look after the trees today. <span data-orchard-claim data-orchard-partner="Every box comes from our orchard or a partner orchard in Malihabad, and each box is labelled with its orchard. Adopt-a-Tree boxes only ever come from your own tree and our own orchard.">Every box comes from our own orchard in Malihabad.</span></p><p class="say-it">How to say it: <i>baag-e-ma-lee-haa-baad</i>, ‘the orchard of Malihabad’.</p></div></details>
       <details><summary>Are your mangoes organic?</summary>
-        <div class="faq-a"><p id="faqSpray">No. We don't claim to be organic or pesticide-free. Like most orchards in Malihabad, ours is looked after with fertilisers and pest sprays during the year. Ask us on WhatsApp and we'll tell you honestly what was used on the trees your box comes from.</p></div></details>
+        <div class="faq-a"><p id="faqSpray">No. We don't claim to be organic or pesticide-free. Like most orchards in Malihabad, ours is looked after with fertilisers and pest sprays during the year. Ask us on WhatsApp and we'll tell you what was used on the trees your box comes from.</p></div></details>
       <details><summary>What if some mangoes arrive damaged?</summary>
         <div class="faq-a"><p>Send us a photo or unboxing video on WhatsApp within 24 hours of delivery. We replace the damaged fruit in your next box or refund it. Full details are in our <a href="policies.html#damage">damage &amp; refund policy</a>.</p></div></details>
       <details><summary>Can I cancel a pre-order?</summary>
         <div class="faq-a"><p>Yes. Cancel up to 7 days before your dispatch date for a full refund. See the <a href="policies.html#cancellation">cancellation policy</a>.</p></div></details>
       <details><summary>How do I pay, and how do I know it’s really you?</summary>
         <div class="faq-a"><p>You pay only after we confirm your order on WhatsApp, using the payment details we send you there. We only ask for payment from our WhatsApp number <b data-phone>shown on this page</b>, after confirming your order. We never ask for OTPs, PINs or card details. If anyone else asks you to pay, don’t, and tell us.</p></div></details>
+      <details><summary>Do you have a referral offer?</summary>
+        <div class="faq-a"><p id="faqReferral">Yes. Once your first box arrives, we send you your own referral code. A friend who uses it gets ₹100 off their first box. For each friend whose box is delivered, you get 0.5 kg extra in your next box in Delhi NCR or Lucknow, or ₹100 credit on your next box in Bengaluru, Mumbai/Pune or Hyderabad (up to 5 friends a season). See the <a href="policies.html#referrals">referral terms</a>.</p></div></details>
       <details><summary>Which cities do you deliver to?</summary>
-        <div class="faq-a"><p id="faqCities">Lucknow, Delhi NCR, Bengaluru, Mumbai/Pune and Hyderabad this season. Not on the list? Message us and we'll tell you honestly if we can get a box to you in good condition.</p></div></details>
+        <div class="faq-a"><p id="faqCities">Lucknow, Delhi NCR, Bengaluru, Mumbai/Pune and Hyderabad this season. Not on the list? Message us and we'll tell you whether we can get a box to you in good condition.</p></div></details>
       </div>
     </div>
   </section>
@@ -561,7 +585,7 @@
   </div>
   <div class="wrap footer-legal">
     <p id="legalLine" class="fine"></p>
-    <p class="fine">© <span id="year">2027</span> Bagh-e-Malihabad. Illustrations are original.</p>
+    <p class="fine">© <span id="year">2027</span> Bagh-e-Malihabad.</p>
   </div>
 </footer>
 
