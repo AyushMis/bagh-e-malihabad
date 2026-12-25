@@ -25,7 +25,7 @@ window.SITE_CONFIG = {
     patriarchName: "",
     email: "mishraayush945@gmail.com",              // e.g. hello@yourdomain.in
     instagram: "[INSTAGRAM_HANDLE]",     // without the @, e.g. baghemalihabad
-    siteUrl: "https://ayushmis.github.io/bagh-e-malihabad"  // change if you use a different domain
+    siteUrl: "https://baghemalihabad.in"  // the ONE public-address setting (site links, creative pipeline, QR codes)
   },
 
   contact: {

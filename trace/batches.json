@@ -1,6 +1,6 @@
 {
   "_readme": [
-    "Traceability data for ayushmis.github.io/bagh-e-malihabad/trace/?b=<ID> (moves to baghemalihabad.in/trace/ once the domain is bought). Edit this file (GitHub web editor is fine) on each packing day.",
+    "Traceability data for baghemalihabad.in/trace/?b=<ID>. Edit this file (GitHub web editor is fine) on each packing day.",
     "One entry per batch (one picking day, one block of trees) or per Adopt-a-Tree tree. Write the ID on the box label (Batch / Order ID field).",
     "Fields: id (required, letters/digits/dashes), type ('batch' or 'tree'), variety, harvestDate and packDate (YYYY-MM-DD), trees (tree tag numbers or block name), block, ripening, sprayLog (true ONLY if a written spray log exists for these trees), notes, example.",
     "Entries with \"example\": true are TEMPLATES: the page shows them with a 'sample' banner. Delete them before the season starts.",
